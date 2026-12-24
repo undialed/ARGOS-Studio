@@ -44,15 +44,7 @@ Run a small step test, compare it with the last one, and keep the better setting
 
 ## How it connects
 
-```mermaid
-flowchart LR
-  A["ARGOS Studio<br>on your Mac"] -- USB --> B["Teensy 4.1"]
-  I["IMU"] --> B
-  B -- "4 CAN buses" --> C["12 ODrive S1<br>motor drivers"]
-  C --> D["12 motors"]
-  D -- "cable and drum" --> E["4 legs"]
-  style A fill:#ff5a1f,stroke:#ff5a1f,color:#141414
-```
+<img src="docs/connections.svg" width="100%" alt="ARGOS Studio connects over USB to a Teensy 4.1 with an IMU, then 4 CAN buses to 12 ODrive S1 drivers, 12 motors and 4 cable-driven legs">
 
 This is the full design. So far, one leg (hip and knee) has been measured and set up on the bench.
 
