@@ -23,6 +23,12 @@ export function Live() {
     f = s.frame;
   const [confirm, setConfirm] = useState<"L" | "S" | "R" | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const dismiss = () => {
+    setConfirm(null);
+    trigger.current?.focus();
+  };
   const available = f && !s.stale && fresh(f);
   const [hip, knee] = f?.joints ?? [];
   const measured = available && f.homed ? bench(hip.pos, knee.pos) : undefined;
@@ -38,10 +44,17 @@ export function Live() {
     }
     cancel.current?.focus();
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setConfirm(null);
+      if (e.key === "Escape") dismiss();
+    };
+    const outside = (e: PointerEvent) => {
+      if (!dialog.current?.contains(e.target as Node)) setConfirm(null);
     };
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    window.addEventListener("pointerdown", outside, true);
+    return () => {
+      window.removeEventListener("keydown", esc);
+      window.removeEventListener("pointerdown", outside, true);
+    };
   }, [confirm, confirmWhy]);
   const run = (verb: "L" | "S" | "R") => {
     setConfirm(null);
@@ -126,13 +139,18 @@ export function Live() {
                     tip={why || hint}
                     icon={icon}
                     disabled={!!why}
-                    onClick={() => (verb === "S" && f?.mode !== "idle" ? run(verb) : setConfirm(verb))}
+                    onClick={(e) => {
+                      if (verb === "S" && f?.mode !== "idle") return run(verb);
+                      trigger.current = e.currentTarget;
+                      setConfirm(verb);
+                    }}
                   />
                 );
               })}
             </div>
             {confirm && (
               <div
+                ref={dialog}
                 className="home-check"
                 role="dialog"
                 aria-label={"Confirm " + { L: "home", S: "stand", R: "lower" }[confirm]}
@@ -150,7 +168,7 @@ export function Live() {
                   }
                 </span>
                 <div>
-                  <button className="btn" ref={cancel} onClick={() => setConfirm(null)}>
+                  <button className="btn" ref={cancel} onClick={dismiss}>
                     Cancel
                   </button>
                   <button className="btn primary" disabled={!!confirmWhy} onClick={() => run(confirm)}>

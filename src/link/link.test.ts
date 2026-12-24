@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { decode, encode } from "./codec";
 import { crc32, prepare, validate } from "./path";
 import { Demo } from "./demo";
-import { Link, released } from "./store";
+import { gate, Link, released } from "./store";
 import { defaultPath } from "../gait/path";
 import { forward } from "../view3d/pose";
 import { legFK, thighRad, crankRad } from "../robot/kinematics";
@@ -283,4 +283,77 @@ it("interrupting the gain watch restores the baseline and reports the revert", a
   expect(link.get().event?.kind).toBe("revert");
   await link.command(["GAINS"]);
   expect(link.get().gains?.[0].pos).toBe(20);
+});
+
+it("blocks only stand beyond the measured opening limit, like the firmware", async () => {
+  const { link } = await home();
+  const frame = structuredClone(link.get().frame!);
+  // 145.32 degrees, with both motors individually inside their soft limits.
+  frame.joints[0].pos = -2;
+  frame.joints[1].pos = -1;
+  expect(gate(frame, "S")).toContain("dead point");
+  expect(gate({ ...frame, mode: "idle" }, "S")).toContain("dead point");
+  expect(gate(frame, "R")).toBe("");
+  expect(gate({ ...frame, mode: "walk", steadyWalk: true }, "UPDATE")).toBe("");
+  await link.disconnect();
+});
+
+it("stays connecting through HELLO and HB, with Stop available as soon as the port opens", async () => {
+  vi.useFakeTimers();
+  const link = new Link(), demo = new Demo();
+  const write = demo.write.bind(demo);
+  demo.write = async (line) => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await write(line);
+  };
+  const connecting = link.connect(demo);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(link.get()).toMatchObject({ open: true, connecting: true, ready: false });
+  expect(link.reason("L")).toMatch(/connecting/i);
+  await vi.advanceTimersByTimeAsync(50);
+  expect(link.get().connecting).toBe(true);
+  link.stop();
+  await connecting;
+  await vi.advanceTimersByTimeAsync(100);
+  expect(link.get()).toMatchObject({ open: true, connecting: false, ready: false });
+  expect(released(link.get())).toBe(true);
+});
+
+it("does not lose the port or start a handshake if native Stop arrives during open", async () => {
+  vi.useFakeTimers();
+  const link = new Link(), demo = new Demo();
+  const write = vi.spyOn(demo, "write");
+  await link.connect({
+    name: demo.name, demo: true,
+    async open(line, lost, interrupted) {
+      await demo.open(line, lost);
+      interrupted();
+      await demo.stop();
+    },
+    write, stop: () => demo.stop(), close: () => demo.close(),
+  });
+  await vi.advanceTimersByTimeAsync(50);
+  expect(write).not.toHaveBeenCalled();
+  expect(link.get()).toMatchObject({ open: true, ready: false, connecting: false });
+  expect(released(link.get())).toBe(true);
+  await link.disconnect();
+  await link.connect(demo);
+  expect(link.get().ready).toBe(true);
+});
+
+it("can connect again when Stop arrives during an open that then fails", async () => {
+  const link = new Link(), demo = new Demo();
+  await link.connect({
+    name: "port", demo: false,
+    async open(_line, _lost, interrupted) {
+      interrupted();
+      throw Error("port busy");
+    },
+    write: async () => {}, stop: async () => {}, close: async () => {},
+  });
+  expect(link.get()).toMatchObject({ open: false, connecting: false });
+  expect(link.get().error).toContain("port busy");
+  await link.connect(demo);
+  expect(link.get().ready).toBe(true);
+  await link.disconnect();
 });

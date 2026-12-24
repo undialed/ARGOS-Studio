@@ -153,7 +153,7 @@ export function Tune() {
                     </button>
                     {r === run ? (
                       <>
-                        <TipWrap tip={r.gains ? "Copy these gains into the fields. Nothing is sent." : "Gains were unknown"}>
+                        <TipWrap tip={!r.gains ? "Gains were unknown" : !live ? baseWhy || "Gains unknown" : watching ? applyWhy : "Copy these gains into the fields. Nothing is sent."}>
                           <button className="btn ghost icon" aria-label="Use these gains" disabled={!r.gains || !live || watching} onClick={() => tuner.use(r)}><CornerLeftUp {...icon} /></button>
                         </TipWrap>
                         <TipWrap tip="Export CSV"><button className="btn ghost icon" aria-label="Export CSV" onClick={() => void save(r)}><Download {...icon} /></button></TipWrap>

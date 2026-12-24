@@ -149,3 +149,25 @@ it("shows the kept gains as live at once, and forgets the result with the sessio
   await wait(100);
   expect(tuner.get().outcome).toBeUndefined();
 });
+
+it("round-trips small decimal gains through Apply and the next edit", async () => {
+  const { tuner } = await ready();
+  for (const value of [".000000000001", "0.0000001", ".123456789012"]) {
+    tuner.edit(draft("20", "0.25", value));
+    expect(tuner.applyReason()).toBe("");
+    await tuner.apply();
+    await wait(3500);
+    expect(tuner.get().outcome?.kind).toBe("kept");
+    expect(problem(tuner.draft())).toBe("");
+    expect(+tuner.draft().velInt).toBe(Number((+value).toPrecision(6)));
+  }
+});
+
+it("runs steps that use all twelve fractional digits without a leading zero", async () => {
+  const { tuner } = await ready();
+  const value = "-.012345678912";
+  expect(tuner.stepReason(value)).toBe("");
+  await tuner.step(+value);
+  await wait(1500);
+  expect(tuner.get().runs[0].delta).toBe(+value);
+});

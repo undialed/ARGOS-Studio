@@ -7,6 +7,9 @@ export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 const CHANNEL = "argos-gait";
 const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL) : null;
 
+/** Desktop commands reject with a plain string; callers show `.message`. */
+const asError = (e: unknown): never => { throw e instanceof Error ? e : new Error(String(e)); };
+
 /** Tell other windows the gait changed. */
 export async function publishGait(path: GaitPath) {
   localStorage.setItem("argos.gait.current", JSON.stringify(path));
@@ -44,9 +47,9 @@ export async function saveGaitFile(path: GaitPath): Promise<string | null> {
   if (isTauri) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const { invoke } = await import("@tauri-apps/api/core");
-    const file = await save({ defaultPath: suggested, filters: [{ name: "ARGOS gait", extensions: ["json"] }] });
+    const file = await save({ defaultPath: suggested, filters: [{ name: "ARGOS gait", extensions: ["json"] }] }).catch(asError);
     if (!file) return null;
-    await invoke("save_text", { path: file, contents: text });
+    await invoke("save_text", { path: file, contents: text }).catch(asError);
     return file.split("/").pop() ?? file;
   }
   const a = document.createElement("a");
@@ -57,20 +60,21 @@ export async function saveGaitFile(path: GaitPath): Promise<string | null> {
   return suggested;
 }
 
+/** Open and check a gait file. Null if cancelled; throws if it can't be read or isn't a gait. */
 export async function openGaitFile(): Promise<GaitPath | null> {
   if (isTauri) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const { invoke } = await import("@tauri-apps/api/core");
-    const file = await open({ multiple: false, filters: [{ name: "ARGOS gait", extensions: ["json"] }] });
+    const file = await open({ multiple: false, filters: [{ name: "ARGOS gait", extensions: ["json"] }] }).catch(asError);
     if (!file || Array.isArray(file)) return null;
-    return JSON.parse(await invoke<string>("read_text", { path: file }));
+    return validateGait(JSON.parse(await invoke<string>("read_text", { path: file }).catch(asError)));
   }
-  return new Promise((res) => {
+  return new Promise((res, rej) => {
     const inp = document.createElement("input");
     inp.type = "file"; inp.accept = ".json,application/json";
-    inp.onchange = async () => {
+    inp.onchange = () => {
       const f = inp.files?.[0];
-      res(f ? JSON.parse(await f.text()) : null);
+      if (f) f.text().then((t) => validateGait(JSON.parse(t))).then(res, rej); else res(null);
     };
     inp.click();
   });
@@ -81,9 +85,9 @@ export async function saveTextFile(suggested: string, text: string, ext: string,
   if (isTauri) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const { invoke } = await import("@tauri-apps/api/core");
-    const file = await save({ defaultPath: suggested, filters: [{ name: label, extensions: [ext] }] });
+    const file = await save({ defaultPath: suggested, filters: [{ name: label, extensions: [ext] }] }).catch(asError);
     if (!file) return null;
-    await invoke("save_text", { path: file, contents: text });
+    await invoke("save_text", { path: file, contents: text }).catch(asError);
     return file.split("/").pop() ?? file;
   }
   const a = document.createElement("a");

@@ -91,6 +91,15 @@ export function Wiring() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // keyboard focus moves into the drawer, and back to where it was
+  const drawer = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!swapRole) return;
+    const back = document.activeElement as HTMLElement | null;
+    drawer.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    return () => back?.focus();
+  }, [swapRole]);
+
   const resetSetup = () => {
     setSaved((s) => ({ ...s, picks: { ...s.picks, [setupId]: structuredClone(DEFAULT_PICKS[setupId]) } }));
     setToast("Parts reset to what's on ARGOS");
@@ -101,8 +110,10 @@ export function Wiring() {
     const drawing = svgWrap.current?.querySelector("svg")?.cloneNode(true) as SVGElement | undefined;
     drawing?.querySelectorAll(".dg-ring").forEach((e) => e.remove()); // no on-screen selection on paper
     const svg = drawing?.outerHTML ?? null;
-    const name = await saveTextFile(`argos-wiring-${setupId}.html`, sheetHtml(r, svg), "html", "Wiring sheet");
-    if (name) setToast(`Saved ${name}`);
+    try {
+      const name = await saveTextFile(`argos-wiring-${setupId}.html`, sheetHtml(r, svg), "html", "Wiring sheet");
+      if (name) setToast(`Saved ${name}`);
+    } catch (e) { setToast(`Save failed: ${(e as Error).message}`); }
   };
 
   const issuesFor = (role: Role) => r.checks.filter((c) => c.role === role && (c.level === "error" || c.level === "warn"));
@@ -213,7 +224,7 @@ export function Wiring() {
 
       {/* ---------------- swap drawer (always mounted so it can animate out) */}
       <div className="wr-scrim" data-open={!!swapRole} onClick={closeSwap} />
-      <aside className="wr-drawer" data-open={!!swapRole} aria-hidden={!swapRole} inert={!swapRole}
+      <aside ref={drawer} className="wr-drawer" data-open={!!swapRole} aria-hidden={!swapRole} inert={!swapRole}
         onTransitionEnd={(e) => { if (e.target === e.currentTarget && !swapRole) setShownRole(null); }}>
         {drawerRole && (
           <>

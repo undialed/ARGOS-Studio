@@ -154,7 +154,10 @@ export function resolve(setupId: SetupId, picks: Picks): Resolved {
         wire("S2", `${C} pin ${intPin}`, `${cc!.name} ${p.int}`, "gpio", g, "RX interrupt, 10k pull-up");
         wire("S3", cc!.canctrl!.logicV === 5 ? "5 V supply" : `${C} 3.3V`, `${cc!.name} VDD`, "power", g);
         if (tr) wire("S4", `${cc!.name} TXCAN / RXCAN`, `T${i + 1} ${tr.transceiver!.pins.tx} / ${tr.transceiver!.pins.rx}`, "can", g, "TX to TX, RX to RX");
-        if (tr) wire("S5", tr.transceiver!.vccV === 3.3 ? `${C} 3.3V` : "5 V supply", `T${i + 1} ${tr.transceiver!.pins.vcc}`, "power", g);
+        if (tr) wire("S5", tr.transceiver!.vccV === 3.3 ? `${C} 3.3V` : "5 V supply", `T${i + 1} ${tr.transceiver!.pins.vcc}`, "power", g, tr.transceiver!.vccV === 3.3 ? "never 5 V" : undefined);
+        if (tr?.transceiver!.pins.vio) wire("S6", `${C} 3.3V`, `T${i + 1} ${tr.transceiver!.pins.vio}`, "power", g, "logic level reference");
+        if (tr) wire("S7", `${C} GND`, `T${i + 1} ${tr.transceiver!.pins.gnd}`, "gnd", g);
+        wire("S8", `${C} GND`, `${cc!.name} GND`, "gnd", g);
       }
     }
 
@@ -243,7 +246,7 @@ export function resolve(setupId: SetupId, picks: Picks): Resolved {
       if (s.hub && parts.host.id !== "pi4") checks.push({ level: "info", role: "host", text: `${parts.host.name} doesn't fit the hub's Pi socket, so it talks to the Teensy over USB.` });
     }
   }
-  pins.push({ pin: "3.3V", fn: "3.3 V out", to: "transceivers, IMU, 4th controller", kind: "power", group: "Power" });
+  pins.push({ pin: "3.3V", fn: "3.3 V out", to: ["transceivers", parts.imu && "IMU", buses.some((b) => b.via === "spi") && "4th controller"].filter(Boolean).join(", "), kind: "power", group: "Power" });
   pins.push({ pin: "GND", fn: "Ground", to: "every module, star point at battery −", kind: "gnd", group: "Power" });
   pins.push({ pin: "VIN", fn: "5 V in", to: s.hub ? "hub 5 V buck" : "USB from the host (or a 5 V buck)", kind: "power", group: "Power" });
 

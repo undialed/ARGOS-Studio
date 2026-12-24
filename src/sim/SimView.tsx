@@ -162,7 +162,8 @@ export function SimView({ gait }: { gait: GaitPath }) {
     !r.fell && shown!.slip > 0.3 && "Feet are slipping",
   ].filter((p) => p !== false) : [];
   const p = shown?.recovery.result, before = shown?.recovery.previous;
-  const settle = (x?: typeof p) => (!x ? "—" : x.fell ? "Fell" : x.time === null ? "…" : `${x.time.toFixed(1)} s`);
+  // A push cut short by Reset or by another push never gets a time.
+  const settle = (x?: typeof p) => (!x ? "—" : x.fell ? "Fell" : x.time !== null ? `${x.time.toFixed(1)} s` : x === p && shown?.recovery.waiting ? "…" : "—");
   const stats = [
     ["Lean", r ? `${r.tilt.toFixed(1)}°` : "—", "", "How far the body is from level now. The line shows the last 6 s."],
     ["Push lean", p ? `${p.peak.toFixed(0)}°` : "—", before ? `${before.peak.toFixed(0)}°` : "", "Furthest lean after the last push. Gray is the push before it."],

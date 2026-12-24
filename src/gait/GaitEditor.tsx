@@ -4,7 +4,7 @@ import { PARAMS } from "../robot/params.gen";
 import { HIP_LIM, KNEE_LIM, legIK, STAND } from "../robot/kinematics";
 import { openGaitFile, publishGait, saveGaitFile, lastGait } from "../platform/host";
 import {
-  Anchor, GaitPath, P, add, clonePath, defaultPath, len, newId, normalize, segments, splitSeg, sub, bez, validateGait,
+  Anchor, GaitPath, P, add, clonePath, defaultPath, len, newId, normalize, segments, setHandleLen, splitSeg, sub, bez,
 } from "./path";
 import { checkPath, CheckResult } from "./check";
 import { DotGrid, LegDrawing, ReachField, Y } from "./draw";
@@ -28,6 +28,9 @@ const G = PARAMS.gait_limits;
 const snap = (v: number, s = 5) => Math.round(v / s) * s;
 /** The leg, its linkage and the step, with room for the panel on the right. */
 export const LEG_BOX: Fit = { x0: -150, x1: 150, y0: -305, y1: 100, right: 264 };
+const same = (a: GaitPath, b: GaitPath) => JSON.stringify(a) === JSON.stringify(b);
+/** Commit a half-typed field now, while it still belongs to the selected point. */
+const leaveField = () => (document.activeElement as HTMLElement | null)?.blur();
 const unit = (p: P) => { const l = len(p) || 1; return { x: p.x / l, y: p.y / l }; };
 
 /** Gait path editor. Lives in the main window as the Motion workspace; `active` is false while
@@ -43,7 +46,8 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
   const setHist = useCallback((h: { past: GaitPath[]; future: GaitPath[] }) => { histRef.current = h; setHistState(h); }, []);
   const { past, future } = hist;
   const [playing, setPlaying] = useState(false);
-  const [playhead, setPlayhead] = useState(0); // s
+  const [head, setPlayhead] = useState(0); // s
+  const playhead = head > path.stepTime ? head % path.stepTime : head; // the step may have been shortened
   const [notice, setNotice] = useState<string | null>(null);
   const drag = useRef<Drag | null>(null);
   const pathRef = useRef(path);
@@ -76,7 +80,8 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
   const edit = useCallback((fn: (p: GaitPath) => void, moved?: string) => {
     const next = clonePath(pathRef.current);
     fn(next);
-    commit(normalize(next, moved));
+    normalize(next, moved);
+    if (!same(next, pathRef.current)) commit(next); // no empty undo steps
   }, [commit]);
 
   /** Live edits (slider drags) change the path without history; endLive() records one undo step. */
@@ -89,26 +94,28 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
     setPath(pathRef.current);
   }, []);
   const endLive = useCallback(() => {
-    if (liveBase.current && liveBase.current !== pathRef.current) pushUndo(liveBase.current);
+    if (liveBase.current && !same(liveBase.current, pathRef.current)) pushUndo(liveBase.current);
     liveBase.current = null;
   }, [pushUndo]);
 
   const undo = useCallback(() => {
+    endLive();
     const h = histRef.current;
     if (!h.past.length) return;
     const prev = h.past[h.past.length - 1];
     setHist({ past: h.past.slice(0, -1), future: [pathRef.current, ...h.future] });
     pathRef.current = prev;
     setPath(prev);
-  }, [setHist]);
+  }, [setHist, endLive]);
   const redo = useCallback(() => {
+    endLive();
     const h = histRef.current;
     if (!h.future.length) return;
     const next = h.future[0];
     setHist({ past: [...h.past, pathRef.current], future: h.future.slice(1) });
     pathRef.current = next;
     setPath(next);
-  }, [setHist]);
+  }, [setHist, endLive]);
 
   // ---------- preview playback: real computed motion, no easing ----------
   useEffect(() => {
@@ -135,24 +142,26 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
     try {
       const o = await openGaitFile();
       if (!o) return;
-      commit(validateGait(o)); setSel(null); flash(`Opened ${o.name}`);
+      commit(o); setSel(null); flash(`Opened ${o.name}`);
     } catch (e) { flash(`Couldn't open: ${(e as Error).message}`); }
   }, [commit, flash]);
 
   // ---------- keyboard ----------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!active || (e.target as HTMLElement).closest("input")) return;
+      if (!active || drag.current) return;
       const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); leaveField(); doSave(); return; }
+      if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); leaveField(); doOpen(); return; }
+      if ((e.target as HTMLElement).closest("input")) return;
       if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); doSave(); return; }
-      if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); doOpen(); return; }
       if (e.key === "p" && !mod) { setPlaying((x) => !x); return; }
       if (e.key === "Escape") { setSel(null); return; }
       const a = pathRef.current.anchors;
       const i = a.findIndex((x) => x.id === sel);
       if (i < 0) return;
       if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault(); // Backspace is "go back" in a browser
         if (i === 0 || i === a.length - 1) { flash("Lift-off and touch-down can't be deleted"); return; }
         edit((p) => { p.anchors.splice(i, 1); });
         setSel(null);
@@ -170,10 +179,12 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
   }, [active, sel, undo, redo, edit, flash, doSave, doOpen]);
 
   // ---------- dragging ----------
-  const startDrag = (e: React.PointerEvent, kind: Drag["kind"], a: Anchor, toWorld: (x: number, y: number) => P) => {
+  const startDrag = (e: React.PointerEvent, kind: Drag["kind"], shown: Anchor, toWorld: (x: number, y: number) => P) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    leaveField();
+    const a = pathRef.current.anchors.find((x) => x.id === shown.id) ?? shown;
     const w = toWorld(e.clientX, e.clientY);
     const target = kind === "anchor" ? a : add(a, kind === "hin" ? a.hin : a.hout);
     drag.current = { kind, id: a.id, pointerId: e.pointerId, grab: sub(w, target), before: pathRef.current, moved: false };
@@ -285,11 +296,11 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
         <div className="ge-actions">
           <ToolBtn label="Undo" keys="⌘Z" onClick={undo} disabled={!past.length} icon={Undo2} />
           <ToolBtn label="Redo" keys="⇧⌘Z" onClick={redo} disabled={!future.length} icon={Redo2} />
-          <FileMenu items={[
+          {active && <FileMenu items={[
             ["New", "", () => { commit(defaultPath()); setSel(null); }],
             ["Open", "⌘O", doOpen],
             ["Save", "⌘S", doSave],
-          ]} />
+          ]} />}
           <Send path={path} />
         </div>
       </header>
@@ -298,7 +309,7 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
         <Viewport
           key={fitKey}
           fit={LEG_BOX}
-          onBackgroundPointerDown={() => setSel(null)}
+          onBackgroundPointerDown={() => { leaveField(); setSel(null); }}
         >
           {({ toWorld, scale }) => {
             const px = (v: number) => v / scale;
@@ -454,23 +465,28 @@ function FileMenu({ items }: { items: [string, string, () => void][] }) {
 function NumField({ label, value, onCommit, step = 1, disabled, unit: u }: {
   label: string; value: number; onCommit: (v: number) => void; step?: number; disabled?: boolean; unit?: string;
 }) {
-  const [txt, setTxt] = useState(value.toFixed(1));
-  const focused = useRef(false);
-  useEffect(() => { if (!focused.current) setTxt(value.toFixed(step < 1 ? 2 : 1)); }, [value, step]);
-  const commitTxt = () => { const v = parseFloat(txt); if (Number.isFinite(v)) onCommit(v); else setTxt(value.toFixed(1)); };
+  const shown = value.toFixed(step < 1 ? 2 : 1);
+  const [txt, setTxt] = useState(shown);
+  const typing = useRef(false);
+  useEffect(() => { if (!typing.current) setTxt(shown); }, [shown]);
+  /** What was typed, or the exact value if the text still shows it. */
+  const take = () => {
+    const v = parseFloat(txt);
+    typing.current = false; setTxt(shown);
+    return Number.isFinite(v) && v !== parseFloat(shown) ? v : value;
+  };
   return (
     <label className="field">
       <span className="label">{label}</span>
       <span className="field-in"><input
         value={txt} disabled={disabled} inputMode="decimal"
-        onFocus={() => (focused.current = true)}
-        onBlur={() => { focused.current = false; commitTxt(); }}
-        onChange={(e) => setTxt(e.target.value)}
+        onBlur={() => { const v = take(); if (v !== value) onCommit(v); }}
+        onChange={(e) => { typing.current = true; setTxt(e.target.value); }}
         onKeyDown={(e) => {
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           if (e.key === "ArrowUp" || e.key === "ArrowDown") {
             e.preventDefault();
-            const v = value + (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
+            const v = take() + (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
             onCommit(v);
           }
         }}
@@ -492,7 +508,7 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
   const top = Math.max(...check.samples.map((s) => s.p.y));
   const ground = path.anchors[n - 1].y;
   const deg = (h: P) => (Math.atan2(h.y, h.x) * 180) / Math.PI;
-  const setLen = (k: "hin" | "hout", L: number) => setA((a) => { const u0 = unit(a[k]); a[k] = { x: u0.x * Math.max(0, L), y: u0.y * Math.max(0, L) }; });
+  const setLen = (k: "hin" | "hout", L: number) => edit((p) => setHandleLen(p, selIdx, k, L), sel?.id);
   const setAng = (k: "hin" | "hout", d: number) => setA((a) => {
     const L = len(a[k]), r = (d * Math.PI) / 180;
     a[k] = { x: Math.cos(r) * L, y: Math.sin(r) * L };
@@ -516,9 +532,9 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
                 type="range" style={{ "--v": `${Math.min(100, (both / 80) * 100)}%` } as React.CSSProperties} min={0} max={80} step={0.5} value={both} className="ge-range"
                 onPointerUp={endLive} onKeyUp={endLive} onBlur={endLive}
                 onChange={(e) => {
-                  const target = parseFloat(e.target.value), k = both > 0.01 ? target / both : 1;
+                  const target = parseFloat(e.target.value), k = Math.max(0.01, target) / both;
                   editLive((p) => { const a = p.anchors[selIdx];
-                    if (both <= 0.01) { a.hin = { x: -target, y: 0 }; a.hout = { x: target, y: 0 }; return; }
+                    if (!both) { setHandleLen(p, selIdx, "hin", target); setHandleLen(p, selIdx, "hout", target); return; }
                     a.hin = { x: a.hin.x * k, y: a.hin.y * k }; a.hout = { x: a.hout.x * k, y: a.hout.y * k };
                   }, sel.id);
                 }}
@@ -603,7 +619,7 @@ function TimingStrip({ playing, toggle, path, playhead, setPlayhead, edit, graph
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           const f = frac(e);
-          mode.current = Math.abs(f - stance) < 0.015 ? "split" : "scrub";
+          mode.current = (e.target as Element).closest(".ts-split") || Math.abs(f - stance) < 0.015 ? "split" : "scrub";
           if (mode.current === "scrub") setPlayhead(f * path.stepTime);
         }}
         onPointerMove={(e) => {

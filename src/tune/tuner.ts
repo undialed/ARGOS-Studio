@@ -1,7 +1,7 @@
 // Gains, step runs and their history. Lives outside the view so a result that
 // arrives while another workspace is open is not lost.
 import { useSyncExternalStore } from "react";
-import { EventLine, real } from "../link/codec";
+import { decimal, EventLine, real } from "../link/codec";
 import { Link, link } from "../link/store";
 import { measure, Metrics, Point } from "./metrics";
 
@@ -29,7 +29,7 @@ type State = {
   compare?: number;
 };
 const KEY = "argos.tune.runs", KEEP = 20;
-export const text = (g: Set3): Draft => ({ pos: String(g.pos), vel: String(g.vel), velInt: String(g.velInt) });
+export const text = (g: Set3): Draft => ({ pos: decimal(g.pos), vel: decimal(g.vel), velInt: decimal(g.velInt) });
 
 /** Same bounds as the firmware. Empty when fine. */
 export function problem(d: Draft) {
@@ -138,7 +138,7 @@ export class Tuner {
     this.trial = { seq: ok.seq, joint, gains: { pos: +d.pos, vel: +d.vel, velInt: +d.velInt } };
   }
   async step(delta: number) {
-    const why = this.stepReason(String(delta));
+    const why = this.stepReason(decimal(delta));
     if (why) throw Error(why);
     const { joint, live } = this.state, s = this.link.get();
     const gains = s.gains ? live?.[joint - 1] : undefined, demo = s.demo;

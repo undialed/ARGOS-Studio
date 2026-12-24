@@ -9,6 +9,8 @@ export class Recovery {
   private usual = 0;
   private quiet?: number;
   private before: [number, number][] = [];
+  /** The last push has not settled yet. */
+  get waiting() { return this.at !== undefined; }
   push(t: number) {
     if (this.result) this.previous = this.result;
     this.usual = Math.max(0, ...this.before.map((b) => b[1]));

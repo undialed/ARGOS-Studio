@@ -57,7 +57,7 @@ export function Viewport({
       const v = viewRef.current;
       if (e.ctrlKey || e.metaKey) {
         const k = Math.exp(-e.deltaY * 0.01);
-        const scale = Math.min(12, Math.max(0.6, v.scale * k));
+        const scale = Math.min(12, Math.max(Math.min(0.6, v.scale), v.scale * k));
         const p = toWorld(e.clientX, e.clientY);
         // keep the point under the cursor fixed
         setView({ scale, cx: p.x - (p.x - v.cx) * (v.scale / scale), cy: p.y - (p.y - v.cy) * (v.scale / scale) });

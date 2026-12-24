@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { part } from "./library";
-import { diff, resolve, nodeId, DEFAULT_PICKS } from "./resolve";
+import { diff, resolve, nodeId, DEFAULT_PICKS, SetupId } from "./resolve";
 
 const pinOf = (r: ReturnType<typeof resolve>, fn: string) => r.pins.find((p) => p.fn === fn)?.pin;
 const errors = (r: ReturnType<typeof resolve>) => r.checks.filter((c) => c.level === "error");
@@ -85,4 +85,21 @@ describe("wiring resolver", () => {
     expect(d.pins.find((c) => c.before?.pin === "9")?.kind).toBe("removed");
     expect(d.newIssues.some((c) => /shares CAN3/.test(c.text))).toBe(true);
   });
+});
+
+it("the 4th bus has every supply and ground the other three have", () => {
+  for (const transceiver of ["sn65-waveshare", "tja1051", "mcp2562fd"]) {
+    const { wires } = resolve("full-modules", { ...DEFAULT_PICKS["full-modules"], transceiver });
+    const pins = (t: string) => wires.filter((w) => w.kind === "power" || w.kind === "gnd")
+      .filter((w) => w.to.startsWith(t + " ")).map((w) => `${w.from} > ${w.to.slice(3)}`).sort();
+    expect(pins("T1").length).toBeGreaterThan(1);
+    expect(pins("T4")).toEqual(pins("T1"));
+    expect(wires.some((w) => w.kind === "gnd" && w.to === "MCP2518FD (SPI) GND")).toBe(true);
+  }
+});
+
+it("the 3.3 V pin lists only what the setup has", () => {
+  const to = (id: SetupId) => resolve(id, DEFAULT_PICKS[id]).pins.find((p) => p.pin === "3.3V")!.to;
+  expect(to("bench")).toBe("transceivers");
+  expect(to("full-modules")).toBe("transceivers, IMU, 4th controller");
 });

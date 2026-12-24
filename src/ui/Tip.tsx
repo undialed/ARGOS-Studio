@@ -12,6 +12,8 @@ type Bind = (content: ReactNode) => {
   onFocus: (e: React.FocusEvent<Element>) => void;
   onBlur: () => void;
 };
+/** Give the tip on screen new words when its item changes under a still pointer. */
+const Refresh = createContext<(el: Element | null, content: ReactNode) => void>(() => {});
 const Ctx = createContext<Bind>(() => ({ onMouseEnter() {}, onMouseLeave() {}, onFocus() {}, onBlur() {} }));
 export const useTip = () => useContext(Ctx);
 
@@ -22,9 +24,13 @@ export function TipLayer({ children }: { children: ReactNode }) {
   const timer = useRef(0);
   const lastHide = useRef(0);
   const shown = useRef(false);
+  const anchor = useRef<Element>(null);
+  const words = useRef<ReactNode>(null);
 
   const show = useCallback((el: Element, content: ReactNode) => {
     clearTimeout(timer.current);
+    anchor.current = el;
+    words.current = content;
     const r = el.getBoundingClientRect();
     const side = !!el.closest(".rail"); // beside the rail, so it never covers the next icon
     const above = !side && r.bottom + 120 > window.innerHeight;
@@ -33,13 +39,19 @@ export function TipLayer({ children }: { children: ReactNode }) {
       : { content, x: r.left + r.width / 2, y: above ? r.top - 8 : r.bottom + 8, above, side };
     const warm = shown.current || performance.now() - lastHide.current < GRACE;
     if (warm) { shown.current = true; setTip({ ...next, instant: true }); return; }
-    timer.current = window.setTimeout(() => { shown.current = true; setTip({ ...next, instant: false }); }, DELAY);
+    timer.current = window.setTimeout(() => { if (!el.isConnected) return; shown.current = true; setTip({ ...next, content: words.current, instant: false }); }, DELAY);
   }, []);
   const hide = useCallback(() => {
     clearTimeout(timer.current);
     if (shown.current) lastHide.current = performance.now();
     shown.current = false;
+    anchor.current = null;
     setTip(null);
+  }, []);
+  const refresh = useCallback((el: Element | null, content: ReactNode) => {
+    if (!el || el !== anchor.current) return;
+    words.current = content;
+    setTip((t) => t && { ...t, content });
   }, []);
 
   // a click or key may remove the element under the pointer, so never leave a tip behind
@@ -54,6 +66,14 @@ export function TipLayer({ children }: { children: ReactNode }) {
     };
   }, [hide]);
 
+  // An item that goes away on its own never sends a mouse leave.
+  useEffect(() => {
+    if (!tip) return;
+    const gone = new MutationObserver(() => { if (!anchor.current?.isConnected) hide(); });
+    gone.observe(document.body, { childList: true, subtree: true });
+    return () => gone.disconnect();
+  }, [tip, hide]);
+
   const bind: Bind = useCallback((content) => ({
     onMouseEnter: (e) => show(e.currentTarget, content),
     onMouseLeave: hide,
@@ -62,7 +82,7 @@ export function TipLayer({ children }: { children: ReactNode }) {
   }), [show, hide]);
 
   return (
-    <Ctx.Provider value={bind}>
+    <Refresh.Provider value={refresh}><Ctx.Provider value={bind}>
       {children}
       {tip && (
         <div role="tooltip" className={`tip look${tip.above ? " above" : ""}${tip.side ? " side" : ""}${tip.instant ? " instant" : ""}`}
@@ -75,7 +95,7 @@ export function TipLayer({ children }: { children: ReactNode }) {
           {tip.content}
         </div>
       )}
-    </Ctx.Provider>
+    </Ctx.Provider></Refresh.Provider>
   );
 }
 
@@ -87,7 +107,9 @@ export function InfoDot({ tip, glyph = "?", icon: Icon, label = "More informatio
 
 /** Wrapper so disabled buttons (which get no pointer events) can still explain themselves. */
 export function TipWrap({ tip, children }: { tip: ReactNode; children: ReactNode }) {
-  return <span className="tip-wrap" {...useTip()(tip)}>{children}</span>;
+  const el = useRef<HTMLSpanElement>(null), refresh = useContext(Refresh);
+  useEffect(() => refresh(el.current, tip));
+  return <span className="tip-wrap" ref={el} {...useTip()(tip)}>{children}</span>;
 }
 
 /** A button that shows only its icon; hover or focus names it and says what it does. */

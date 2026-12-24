@@ -70,13 +70,16 @@ function check(ok: unknown): asserts ok {
 }
 export const uint = (s: string) => /^\d+$/.test(s) && +s <= 4294967295;
 export const real = (s: string) => /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s) && s.replace(/\D/g, "").length <= 12;
+// A leading zero counts towards the protocol's 12 digits. Omit it only when needed.
+export function decimal(value: number) {
+  const raw = String(value);
+  const fixed = raw.includes("e-") ? value.toFixed(12).replace(/0+$/, "") : raw;
+  if (Number(fixed) !== value) return raw;
+  return fixed.replace(/^(-?)0(?=\.\d{12}$)/, "$1");
+}
 export function encode(seq: number, command: Command) {
   check(uint(String(seq)) && seq > 0);
-  const tokens = command
-    .slice(1)
-    .map((x) =>
-      typeof x === "number" && String(x).includes("e") ? x.toFixed(11).replace(/0+$/, "") : String(x),
-    );
+  const tokens = command.slice(1).map((x) => typeof x === "number" ? decimal(x) : x);
   check(
     tokens.every((t, i) => real(t) && Number(t) === Number(command[i + 1])) &&
       /^[a-zA-Z?]+$/.test(command[0]),

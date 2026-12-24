@@ -77,16 +77,24 @@ const disarm = (j: Joint) =>
 export function LinkStatus() {
   const s = useLink(),
     f = s.frame;
+  const [reopening, setReopening] = useState(false);
+  const connecting = s.connecting || reopening;
+  const plug = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false),
     [list, setList] = useState<string[]>([]);
-  const wrap = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
     const close = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setMenu(false);
+      const target = e.target as Node;
+      if (!popup.current?.contains(target) && !plug.current?.contains(target)) setMenu(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenu(false);
+      if (e.key === "Escape") {
+        setMenu(false);
+        plug.current?.focus();
+      }
+      if (/^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) setMenu(false);
     };
     window.addEventListener("pointerdown", close, true);
     window.addEventListener("keydown", key);
@@ -100,11 +108,11 @@ export function LinkStatus() {
     s.open &&
     !s.stopping &&
     (s.progress !== undefined ||
-      (s.busy && s.busy !== "x") ||
+      (s.busy && !["x", "GAINS", "s", "?", "f"].includes(s.busy)) ||
       (f && !["idle", "standing", "holding"].includes(f.mode)));
   const showDisarm = s.stopping || f?.joints.some((j) => j.disarm !== "none");
   return (
-    <div className="connection" ref={wrap}>
+    <div className="connection">
       {/* Over the top of the window on every screen, since the rail has no room for words. */}
       <div className="alerts">
       <div className="link-problems">
@@ -157,16 +165,21 @@ export function LinkStatus() {
         </span>
         </TipWrap>
       )}
-      {s.open && !s.ready && !s.connecting && !s.stopping && (
-        <IconBtn kind="" name="Reconnect" tip="Start a new session. Nothing moves until you ask." icon={RotateCw} onClick={() => void reconnect(s.name)} />
+      {s.open && !s.ready && !connecting && !s.stopping && (
+        <IconBtn kind="" name="Reconnect" tip="Start a new session. Nothing moves until you ask." icon={RotateCw} onClick={() => {
+          setMenu(false);
+          setReopening(true);
+          void reconnect(s.name).finally(() => setReopening(false));
+        }} />
       )}
       <IconBtn
         kind=""
-        name={s.connecting ? "Connecting…" : s.open ? s.name.split("/").at(-1)! : "Connect"}
-        tip={s.open ? (s.ready ? "Connected" : "Not ready. Reconnect to start a new session.") : s.demo ? "Demo offline" : "Choose a port, or try the Demo robot"}
+        ref={plug}
+        name={connecting ? "Connecting…" : s.open ? s.name.split("/").at(-1)! : "Connect"}
+        tip={connecting ? undefined : s.open ? (s.ready ? "Connected" : "Not ready. Reconnect to start a new session.") : s.demo ? "Demo offline" : "Choose a port, or try the Demo robot"}
         icon={Plug}
         aria-expanded={menu}
-        disabled={s.connecting}
+        disabled={connecting}
         onClick={() => {
           setMenu(!menu);
           if (!menu && !s.open) {
@@ -179,7 +192,7 @@ export function LinkStatus() {
         {s.open && <span className="link-dot" data-on={s.ready} />}
       </IconBtn>
       {menu && (
-        <div className="port-pop" role="menu">
+        <div className="port-pop" role="menu" ref={popup}>
           {s.open ? (
             <>
               <div>{s.name}</div>

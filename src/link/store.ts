@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Command, decode, encode, EventLine, Frame, Gains, ids, OK, Sample } from "./codec";
+import { opening } from "../robot/kinematics";
+import { PARAMS } from "../robot/params.gen";
 import { Plan, solve } from "./path";
 
 // Transports maintain the 200 ms heartbeat after the first numbered HB.
@@ -76,6 +78,9 @@ export function gate(f: Frame, verb: string) {
       if (j.pos < (i ? -2.4 : -2.58) - 0.08 || j.pos > 0.03) return "outside soft limits";
     }
   }
+  // Stand only, like the firmware. Lower has to stay possible: the other way down is Stop, which drops the leg.
+  if (verb === "S" && opening(f.joints[0].pos, f.joints[1].pos) > PARAMS.leg.open_angle_max_deg)
+    return "leg too straight, near its dead point";
   if (verb === "S") return ["idle", "standing"].includes(f.mode) ? "" : "finish motion first";
   if (["BEGIN", "P", "COMMIT", "START", "UPDATE"].includes(verb)) {
     if (f.mode === "walk" && !f.steadyWalk) return "wait for the transition to finish";
@@ -94,6 +99,10 @@ export function gate(f: Frame, verb: string) {
   }
   return "";
 }
+const doing: Record<string, string> = {
+  L: "homing", S: "stand", R: "lowering", x: "the stop", GAINS: "the gains", BASELINE: "the gains",
+  GAIN: "the gain trial", STEP: "the step test", upload: "the upload", START: "the walk", UPDATE: "the update",
+};
 let serial = crypto.getRandomValues(new Uint32Array(1))[0] & 0x3fffffff;
 const next = () => (serial = (serial % 0x7fffffff) + 1);
 type Pending = {
@@ -136,12 +145,13 @@ export class Link {
   report = (e: unknown) => this.set({ error: e instanceof Error ? e.message : String(e) });
   reason(verb: string) {
     const s = this.state;
+    if (s.connecting && verb !== "x") return "Connecting…";
     if (!s.open) return "Connect a robot first";
     if (verb === "x") return "";
     if (!s.ready) return "Reconnect to start a new session";
     if (s.failed.length && verb !== "GAINS") return "Disarm failed. Cut motor power.";
     if (this.awaitingFrame) return "Wait for new telemetry";
-    if (s.busy) return "Wait for " + s.busy;
+    if (s.busy) return "Wait for " + (doing[s.busy] ?? s.busy);
     if (["GAINS", "s", "?"].includes(verb)) return "";
     if (s.stale || !s.frame || Date.now() - this.last > 300) return "Wait for fresh telemetry";
     return gate(s.frame, verb);
@@ -158,7 +168,7 @@ export class Link {
   }
   private invalidate(reason: string) {
     this.cancel(reason);
-    this.set({ ready: false, error: reason, gains: undefined, step: undefined });
+    this.set({ connecting: false, ready: false, error: reason, gains: undefined, step: undefined });
   }
   async connect(port: Transport) {
     if (this.port) return;
@@ -191,22 +201,24 @@ export class Link {
           if (this.port === port) this.markStop();
         },
       );
-      if (gen !== this.generation) return;
-      this.set({ open: true, connecting: false });
+      if (this.port !== port) return;
+      this.set({ open: true });
       this.tick = setInterval(() => {
         if (Date.now() - this.last > 300 && !this.state.stale) this.set({ stale: true });
       }, 50);
+      // Native Stop can preempt open. Keep watching for disarm, without starting a session.
+      if (gen !== this.generation) return;
       const reply = await this.request(["HELLO"]);
       if (gen !== this.generation) return;
       if (reply.kind !== "HELLO" || reply.version !== 2 || reply.ids.join() !== ids.join())
         throw Error("Unsupported firmware version or joint list");
       this.active = true;
       await this.request(["HB"]);
-      if (gen === this.generation) this.set({ ready: true });
+      if (gen === this.generation) this.set({ ready: true, connecting: false });
     } catch (e) {
-      if (gen !== this.generation) return;
+      if (this.port !== port) return;
       if (!this.state.open) await this.disconnect(String(e));
-      else this.invalidate((e as Error).message);
+      else if (gen === this.generation) this.invalidate((e as Error).message);
     }
   }
   async disconnect(reason = "Disconnected · check the leg") {
@@ -239,7 +251,7 @@ export class Link {
   }
   private resetStop() {
     this.cancel("Stop requested");
-    this.set({ ready: false, stopping: true, gains: undefined, step: undefined, stale: true });
+    this.set({ connecting: false, ready: false, stopping: true, gains: undefined, step: undefined, stale: true });
   }
   private request(c: Command) {
     const seq = next(),

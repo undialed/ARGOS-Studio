@@ -177,6 +177,17 @@ export function normalize(path: GaitPath, moved?: string): GaitPath {
   return path;
 }
 
+/** Set a handle's length, keeping its direction. It never quite reaches 0, which would lose the direction;
+ *  one that is already 0 lines up with the other handle, or else runs along the path. */
+export function setHandleLen(path: GaitPath, i: number, k: "hin" | "hout", L: number) {
+  const n = path.anchors.length, a = path.anchors[i], other = a[k === "hin" ? "hout" : "hin"];
+  let d = a[k];
+  if (!len(d) && a.mode === "smooth") d = mul(other, -1);
+  if (!len(d)) d = mul(sub(path.anchors[(i + 1) % n], path.anchors[(i + n - 1) % n]), k === "hin" ? -1 : 1);
+  if (!len(d)) d = { x: k === "hin" ? -1 : 1, y: 0 };
+  a[k] = mul(d, Math.max(0.01, L) / len(d));
+}
+
 export function clonePath(p: GaitPath): GaitPath {
   return JSON.parse(JSON.stringify(p));
 }
