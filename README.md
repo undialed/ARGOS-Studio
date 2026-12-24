@@ -8,7 +8,7 @@
 
 A Mac app for ARGOS, a four-legged robot whose legs are driven by cables wound around drums.
 
-[Download](https://github.com/undialed/argos-studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
+[Download](https://github.com/undialed/ARGOS-Studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
 
 <img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 15 degrees and recovers">
 
@@ -50,7 +50,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 
 ## Try it
 
-1. Download the `.dmg` from [Releases](https://github.com/undialed/argos-studio/releases/latest). It needs a Mac with Apple silicon.
+1. Download the `.dmg` from [Releases](https://github.com/undialed/ARGOS-Studio/releases/latest). It needs a Mac with Apple silicon.
 2. Drag ARGOS Studio to Applications and open it. macOS blocks the first launch because the app isn't notarized by Apple. Choose **Open Anyway** in System Settings > Privacy & Security.
 3. Open **Sim** and press **Trot**. Set the step time to 0.5 s, then push it.
 4. To try the other screens, click the plug icon and pick **Demo**, a pretend robot.
