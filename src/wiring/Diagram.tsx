@@ -9,13 +9,15 @@ import { C, CanCtrlArt, Chip, DriverArt, FONT, HostArt, ImuArt, MONO, MotorArt, 
 
 const LEG: Record<Leg, string> = { FL: "Front left", FR: "Front right", RL: "Rear left", RR: "Rear right" };
 // ROW and the IMU offset are multiples of PITCH: each row centre falls midway between two pinholes.
-const HOST_X = 64, TX = 176, TW = 144, IF = 442, J0 = 610, STEP = 122, ROW = 11 * PITCH, TOP = 44, FIRST = 116, R = 38, D = [-PITCH / 2, PITCH / 2];
+const HOST_X = 64, TX = 176, TW = 144, STEP = 122, ROW = 11 * PITCH, TOP = 44, FIRST = 116, R = 38, D = [-PITCH / 2, PITCH / 2];
 
 export function Diagram({ r, selected, onSelect, errors }: {
   r: Resolved; selected: Role | null; onSelect: (role: Role) => void; errors: Set<Role>;
 }) {
   const tip = useTip();
   const s = r.setup, nb = r.buses.length;
+  // Loose modules on 4 buses need room for the 4th CAN controller between the Teensy and T4.
+  const wide = !s.hub && nb > 3, IF = wide ? 482 : 442, J0 = wide ? 630 : 610, CX = (TX + TW + IF - 48) / 2;
   const by = (i: number) => FIRST + i * ROW;
   const imuY = by(nb - 1) + (nb > 1 ? 10 : 9) * PITCH;
   const teensyH = (r.parts.imu ? imuY + 39 : by(nb - 1) + 83) - TOP;
@@ -106,17 +108,21 @@ export function Diagram({ r, selected, onSelect, errors }: {
               </g>
             )}
 
-            {b.via === "native" && (
+            {(b.via === "native" || (b.transceiver && !s.hub)) && (
               <g transform={`translate(${IF} ${y})`} {...item("transceiver", <><span className="label">{chipName(i)}, CAN transceiver</span>{b.transceiver!.name}{busInfo}</>)}>
                 {s.hub ? <><TransceiverArt bare /><text y={4.5} textAnchor="middle" fontFamily={FONT} fontSize={12} fill={C.white}>{chipName(i)}</text></> : <><TransceiverArt label={chipName(i)} /><Leads x={35.5} dy={6.5} /></>}
                 {ring("transceiver", s.hub ? 54 : 108, s.hub ? 44 : 56, 10)}{mark("transceiver", s.hub ? 22 : 48, -22)}
               </g>
             )}
-            {b.via === "spi" && (
+            {b.via === "spi" && (b.transceiver && !s.hub ? (
+              <g transform={`translate(${CX} ${y})`} {...item("canctrl", <><span className="label">4th CAN controller</span>{b.canctrl!.name}<p>SPI to the Teensy, CAN to {chipName(i)}</p></>)}>
+                <CanCtrlArt id={b.canctrl!.id} />{ring("canctrl", 76, 56, 10)}{mark("canctrl", 32, -22)}
+              </g>
+            ) : (
               <g transform={`translate(${IF} ${y})`} {...item("canctrl", <><span className="label">4th CAN controller</span>{b.canctrl!.name}{b.transceiver && `, with ${chipName(i)} ${b.transceiver.name}`}{busInfo}</>)}>
                 <CanCtrlArt id={b.canctrl!.id} bare={s.hub} />{!s.hub && <Leads x={41} dy={PITCH / 2} />}{ring("canctrl", 108, s.hub ? 44 : 56, 10)}{mark("canctrl", 48, -22)}
               </g>
-            )}
+            ))}
             {b.via === "shared" && (
               <g transform={`translate(${IF} ${y})`} {...item("canctrl", <><span className="label">No 4th CAN controller</span>{LEG[b.leg]} continues the {LEG[r.buses[i - 1].leg].toLowerCase()} bus, at about half the loop rate</>)}>
                 <rect x={-48} y={-22} width={96} height={44} fill="transparent" />
@@ -150,7 +156,12 @@ export function Diagram({ r, selected, onSelect, errors }: {
 
       {/* logic wires, over the boards so each one ends in its hole */}
       <g pointerEvents="none">
-        {r.buses.map((b, i) => b.via !== "shared" && D.map((d) => (
+        {r.buses.map((b, i) => b.via === "spi" && b.transceiver && !s.hub ? D.map((d) => (
+          <g key={`${i}${d}`}>
+            <Wire pts={[[PIN_R, by(i) + d], [CX - 26, by(i) + d]]} stroke={logic} />
+            <Wire pts={[[CX + 26, by(i) + d], [IF - 41, by(i) + d]]} stroke={logic} />
+          </g>
+        )) : b.via !== "shared" && D.map((d) => (
           <Wire key={`${i}${d}`} pts={[[PIN_R, by(i) + d], [IF - (!s.hub ? 41 : b.via === "spi" ? 33 : 20), by(i) + d]]} stroke={logic} open={s.hub} />
         )))}
         {imu && imuD.map((d) => <Wire key={d} pts={[[PIN_R, imuY + d], [imuX - 16, imuY + d]]} stroke={logic} />)}

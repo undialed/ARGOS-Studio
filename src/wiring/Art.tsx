@@ -85,6 +85,14 @@ export function CanCtrlArt({ id, bare }: { id: string; bare?: boolean }) {
     </>
   );
   if (bare) return <g>{parts}<Chip x={38} w={16} h={16} legs={3} /></g>;
+  // A controller alone. The transceiver is a separate board.
+  if (id === "mcp2518fd") return (
+    <Pcb w={64} h={44}>
+      {[-26, 26].map((x) => [-1, 1].map((s) => <Pad key={`${x}${s}`} x={x} y={(s * PITCH) / 2} />))}
+      <Chip x={-8} w={22} h={18} legs={5} />
+      <rect x={7} y={-5} width={12} height={10} rx={5} fill={C.steel} stroke={C.steelDark} strokeWidth={0.6} />
+    </Pcb>
+  );
   return (
     <Pcb w={96} h={44}>
       {[-41, 41].map((x) => [-1, 1].map((s) => <Pad key={`${x}${s}`} x={x} y={(s * PITCH) / 2} />))}
