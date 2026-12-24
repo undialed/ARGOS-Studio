@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Info, Move3d, Pause, Play, RotateCcw, TriangleAlert, Turtle } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Flame, Info, ListVideo, Move3d, Pause, Play, RotateCcw, TriangleAlert, Turtle } from "lucide-react";
 import load, { MainModule } from "@mujoco/mujoco";
 import wasm from "@mujoco/mujoco/mujoco.wasm?url";
 import { checkPath } from "../gait/check";
 import type { GaitPath } from "../gait/path";
 import { STAND } from "../robot/kinematics";
 import { PARAMS } from "../robot/params.gen";
-import { IconBtn, InfoDot, More, TipWrap } from "../ui/Tip";
+import { IconBtn, InfoDot, More, TipWrap, useOpen } from "../ui/Tip";
 import type { Ground } from "../view3d/model";
 import { RobotView } from "../view3d/RobotView";
 import { hips, STEP } from "./model";
 import { Recovery } from "./recovery";
+import { Move, Player } from "./sequence";
+import { useProgram } from "./program";
+import { FIRST, SequencePanel } from "./SequencePanel";
 import { DEFAULTS, load as recall, RANGE, save, Settings, stepTime } from "./settings";
 import { BALANCE, forward, Pattern, Reading, ROBOT, Sim } from "./sim";
 import "./sim.css";
@@ -51,21 +54,26 @@ function Trace({ points, now }: { points: { t: number; lean: number; push: boole
   );
 }
 
-type Shown = { r: Reading; origin: Reading["position"]; trace: { t: number; lean: number; push: boolean }[]; slip: number; speed: number; recovery: Recovery };
+type Shown = { r: Reading; origin: Reading["position"]; trace: { t: number; lean: number; push: boolean }[]; slip: number; speed: number; recovery: Recovery; move: Move | null; at: number };
 export function SimView({ gait }: { gait: GaitPath }) {
   const [s, setS] = useState<Settings>(recall);
   const [paused, setPaused] = useState(false), [slow, setSlow] = useState(false);
+  const [writing, setWriting] = useOpen("sim-sequence"), [ended, setEnded] = useState("");
+  const [controls, setControls] = useOpen("sim-controls");
   const [shown, setShown] = useState<Shown>(), [error, setError] = useState("");
   const mine = useMemo(() => ({ ...gait, stepTime: stepTime(s, gait.stepTime) }), [gait, s.tempo, s.tempoOver]);
   const check = useMemo(() => checkPath(mine), [mine]);
-  const live = useRef({ s, mine, paused, slow, pushed: null as number | null, reset: false });
+  const program = useProgram(writing, FIRST, mine, s, setS), [burning, setBurning] = useState("");
+  const live = useRef({ tweaked: null as Move[] | null, s, mine, paused, slow, pushed: null as number | null, reset: false, moves: null as Move[] | null, stop: false });
   Object.assign(live.current, { s, mine, paused, slow });
   useEffect(() => save(s), [s]);
+  useEffect(() => { if (!program.problem) live.current.tweaked = program.moves; }, [program.moves]);
+  useEffect(() => setBurning(""), [program.changes]);
 
   useEffect(() => {
     let gone = false, raf = 0, sim: Sim | undefined, mj: MainModule;
     let built = "", fed: unknown[] = [], last = 0, debt = 0, origin: Reading["position"] = [0, 0, 0];
-    let trace: Shown["trace"] = [], slip = 0, speed = 0;
+    let trace: Shown["trace"] = [], slip = 0, speed = 0, player: Player | null = null, list: Move[] = [];
     const recovery = new Recovery();
     const frame = (now: number) => {
       if (gone) return;
@@ -73,6 +81,10 @@ export function SimView({ gait }: { gait: GaitPath }) {
       try {
         const c = live.current, key = JSON.stringify([c.s.robot, c.s.world.slope]);
         const fresh = key !== built || c.reset;
+        // Another slope or robot is a new simulation, so the program starts over in it.
+        if (player && key !== built && !c.stop && !c.reset) c.moves ??= c.tweaked ?? list;
+        if (player && c.tweaked) { player.swap(sim!, c.tweaked); list = c.tweaked; }
+        c.tweaked = null;
         if (key !== built) {
           sim?.dispose();
           sim = undefined;
@@ -81,6 +93,12 @@ export function SimView({ gait }: { gait: GaitPath }) {
           fed = [];
         }
         const robot = sim!;
+        if (player && (c.stop || c.reset || fresh)) {
+          robot.rest();
+          player = null;
+          fed = [];
+        }
+        c.stop = false;
         robot.balance = c.s.balance;
         if (c.reset || fresh) {
           robot.reset();
@@ -90,7 +108,8 @@ export function SimView({ gait }: { gait: GaitPath }) {
           recovery.clear();
           origin = robot.read().position;
         }
-        if (fed[0] !== c.mine || fed[1] !== c.s.pattern) {
+        if (c.moves) { player = new Player(c.moves); list = c.moves; c.moves = null; }
+        if (!player && (fed[0] !== c.mine || fed[1] !== c.s.pattern)) {
           if (robot.gait(c.mine, c.s.pattern)) robot.gait(c.mine, "stand");
           fed = [c.mine, c.s.pattern];
         }
@@ -107,8 +126,14 @@ export function SimView({ gait }: { gait: GaitPath }) {
         last = now;
         const steps = Math.floor(debt / STEP);
         debt -= steps * STEP;
-        for (let i = 0; i < steps; i++) robot.step();
+        for (let i = 0; i < steps; i++) { player?.step(robot); robot.step(); }
         const r = robot.read(), dt = steps * STEP;
+        const move = player?.move ?? null;
+        if (player && (r.fell || player.done)) {
+          setEnded(r.fell ? `Fell over on line ${move?.line}` : `Done. ${Math.round(Math.hypot(r.position[0] - origin[0], r.position[2] - origin[2]) * 1000)} mm from the start`);
+          player = null;
+          fed = [];
+        }
         if (steps || fresh || push) {
           const k = Math.min(1, dt / 0.6);
           slip += k * ((r.slip.some(Boolean) ? 1 : 0) - slip);
@@ -116,7 +141,7 @@ export function SimView({ gait }: { gait: GaitPath }) {
           recovery.add(r.time, r.tilt, r.fell);
           trace.push({ t: r.time, lean: r.tilt, push });
           while (trace[0].t < r.time - SPAN) trace.shift();
-          setShown({ r, origin, trace, slip, speed, recovery });
+          setShown({ r, origin, trace, slip, speed, recovery, move: player ? player.move : null, at: player?.index ?? 0 });
         }
       } catch (e) {
         gone = true;
@@ -140,9 +165,12 @@ export function SimView({ gait }: { gait: GaitPath }) {
   const world = (p: Partial<Settings["world"]>) => setS((x) => ({ ...x, world: { ...x.world, ...p } }));
   const robot = (p: Partial<Settings["robot"]>) => setS((x) => ({ ...x, robot: { ...x.robot, ...p } }));
   const reset = () => { live.current.reset = true; setPaused(false); };
+  /** Moves always start from a fresh stand, so a sequence plays the same way every time. */
+  const play = (moves: Move[]) => { live.current.moves = moves; setEnded(""); reset(); };
+  const stop = () => { live.current.stop = true; live.current.moves = null; setEnded(""); };
   const push = (angle: number) => { live.current.pushed = angle; setPaused(false); };
 
-  const r = shown?.r, moving = s.pattern !== "stand" && check.ok;
+  const r = shown?.r, move = shown?.move ?? null, walk = move?.kind === "gait" ? move.path : move || s.pattern === "stand" || !check.ok ? null : mine, moving = !!walk;
   const slope = (s.world.slope * Math.PI) / 180;
   const mounts = useMemo(() => hips(s.robot), [s.robot]);
   let position: [number, number, number] | undefined, ground: Ground | undefined;
@@ -154,13 +182,15 @@ export function SimView({ gait }: { gait: GaitPath }) {
       feet: r.feet.map((f) => [f[0] - x, f[1] - floor - REST - PARAMS.sim.foot_radius, f[2] - z] as const),
     };
   }
-  const asked = moving ? forward(mine) : 0;
+  const asked = walk ? forward(walk) : 0;
   const problems = r ? [
     r.fell && "Fell over",
     !r.fell && r.blocked && "A leg is at the end of its reach",
     !r.fell && r.load > 0.99 && "A motor is at its torque limit",
     !r.fell && shown!.slip > 0.3 && "Feet are slipping",
-  ].filter((p) => p !== false) : [];
+  ].filter((p) => p !== false) : [] as string[];
+  // The panel says this itself when it is open.
+  if (!controls && s.pattern !== "stand" && !check.ok) problems.push(`Can't walk: ${check.reason}`);
   const p = shown?.recovery.result, before = shown?.recovery.previous;
   // A push cut short by Reset or by another push never gets a time.
   const settle = (x?: typeof p) => (!x ? "—" : x.fell ? "Fell" : x.time !== null ? `${x.time.toFixed(1)} s` : x === p && shown?.recovery.waiting ? "…" : "—");
@@ -171,14 +201,25 @@ export function SimView({ gait }: { gait: GaitPath }) {
     ["Speed", r ? `${Math.round(shown!.speed * 1000)}` : "—", moving ? `of ${Math.round(asked)} mm/s` : "mm/s", "Forward speed, next to what the gait asks for. Slipping and tipping cost speed."],
     ["Motor", r ? `${(r.load * 100).toFixed(0)} %` : "—", "", `Busiest motor, as a share of the ${s.robot.torque} Nm limit.`],
   ] as const;
+  // While a program plays, Step time belongs to its gait: the one playing, or the nearest.
+  const list = program.moves, gaitAt = move && writing ? [...list.slice(0, shown!.at + 1).reverse(), ...list.slice(shown!.at + 1)].find((m) => m.kind === "gait") : undefined;
+  const burn = () => program.burn().then(setBurning, (e) => setBurning((e as Error).message));
   const changed = JSON.stringify(s.balance) !== JSON.stringify(BALANCE);
 
   return (
     <main className="sim look">
       <section className="stage">
-        <div className="sim-main">
+        <div className="sim-main" data-wide={!controls}>
           <div className="sim-view">
             {r && <RobotView angles={r.angles as never} poses={r.poses} position={position} quaternion={r.quaternion} mounts={mounts as never} ground={ground} solid />}
+            <div className="live-help sim-transport">
+              <TipWrap tip={paused ? "Play" : "Pause"}><button className="btn ghost icon" aria-label={paused ? "Play" : "Pause"} disabled={!r || r.fell} onClick={() => setPaused(!paused)}>{paused ? <Play {...icon} /> : <Pause {...icon} />}</button></TipWrap>
+              <TipWrap tip="Put it back on its feet"><button className="btn ghost icon" aria-label="Reset" disabled={!r} onClick={reset}><RotateCcw {...icon} /></button></TipWrap>
+              <IconBtn name="Sequence" tip={writing ? "Close the window." : "Write moves and play them."} icon={ListVideo} aria-expanded={writing} onClick={() => { if (writing) stop(); setWriting(!writing); }} />
+              <IconBtn name="Slow" tip="One fifth of real speed" icon={Turtle} aria-pressed={slow} onClick={() => setSlow(!slow)} />
+              <InfoDot icon={Move3d} label="View controls" tip="Drag to orbit, scroll to zoom. Shift-drag to pan. Click a side, edge or corner of the cube to look from there." />
+              <InfoDot icon={Info} label="About the simulation" tip={<>MuJoCo physics with the real link lengths, four-bar knee and saved drive gains. Mass is the design value, and body size, friction and motor inertia are assumed, so compare settings here rather than trusting exact numbers.</>} />
+            </div>
           </div>
           <div className="sim-stats">
             <div>
@@ -195,27 +236,23 @@ export function SimView({ gait }: { gait: GaitPath }) {
             {error && <span><TriangleAlert {...icon} />Simulation stopped: {error}</span>}
             {problems.map((x) => <span key={x}><TriangleAlert {...icon} />{x}</span>)}
           </div>
-          <div className="live-help sim-transport">
-            <TipWrap tip={paused ? "Play" : "Pause"}><button className="btn ghost icon" aria-label={paused ? "Play" : "Pause"} disabled={!r || r.fell} onClick={() => setPaused(!paused)}>{paused ? <Play {...icon} /> : <Pause {...icon} />}</button></TipWrap>
-            <TipWrap tip="Put it back on its feet"><button className="btn ghost icon" aria-label="Reset" disabled={!r} onClick={reset}><RotateCcw {...icon} /></button></TipWrap>
-            <IconBtn name="Slow" tip="One fifth of real speed" icon={Turtle} aria-pressed={slow} onClick={() => setSlow(!slow)} />
-            <InfoDot icon={Move3d} label="View controls" tip="Drag to orbit, scroll to zoom. Shift-drag to pan. Click a side, edge or corner of the cube to look from there." />
-            <InfoDot icon={Info} label="About the simulation" tip={<>MuJoCo physics with the real link lengths, four-bar knee and saved drive gains. Mass is the design value, and body size, friction and motor inertia are assumed, so compare settings here rather than trusting exact numbers.</>} />
-          </div>
+          {writing && <SequencePanel program={program} gait={mine} settings={s} now={move} ended={ended} play={play} stop={stop} />}
         </div>
 
-        <aside className="live-panel sim-panel">
+        {controls && <aside className="live-panel sim-panel" id="sim-controls">
           <section>
             <div className="seg wide" role="group" aria-label="Gait">
               {(["stand", "walk", "trot"] as Pattern[]).map((g) => (
-                <button key={g} aria-pressed={s.pattern === g} onClick={() => set({ pattern: g })}>{g[0].toUpperCase() + g.slice(1)}</button>
+                <button key={g} aria-pressed={!move && s.pattern === g} onClick={() => { stop(); set({ pattern: g }); }}>{g[0].toUpperCase() + g.slice(1)}</button>
               ))}
             </div>
-            {s.pattern !== "stand" && (
+            {gaitAt?.kind === "gait" ? (
+              <Slide name={`Step time, line ${gaitAt.line}`} tip="Changes this gait in the program while it plays. Burn it to keep it." range={RANGE.tempo} value={gaitAt.path.stepTime} set={(v) => program.tweak(gaitAt.line, v)} show={(v) => `${v.toFixed(2)} s`} />
+            ) : s.pattern !== "stand" && (
               <Slide name="Step time" tip={`Follows Motion, ${gait.name}. Changing it here is only for Sim, until you change it in Motion. A trot usually needs quicker steps than a walk.`}
                 range={RANGE.tempo} value={mine.stepTime} set={(v) => set({ tempo: v, tempoOver: gait.stepTime })} show={(v) => `${v.toFixed(2)} s`} />
             )}
-            {s.pattern !== "stand" && !check.ok && <p className="sim-note"><TriangleAlert {...icon} />Can't walk: {check.reason}</p>}
+            {!move && s.pattern !== "stand" && !check.ok && <p className="sim-note"><TriangleAlert {...icon} />Can't walk: {check.reason}</p>}
           </section>
           <section>
             <div className="sim-head">
@@ -256,7 +293,18 @@ export function SimView({ gait }: { gait: GaitPath }) {
               {JSON.stringify(s.robot) !== JSON.stringify(DEFAULTS.robot) && <IconBtn kind="" name="Reset" tip="Back to design values" icon={RotateCcw} onClick={() => set({ robot: DEFAULTS.robot })} />}
             </More>
           </section>
-        </aside>
+          {writing && (
+            <section className="sim-burn">
+              <TipWrap tip={program.changes.length ? <><strong>Writes into the code</strong><br />{program.changes.map((c) => c.words).join(", ")}</> : "Move a slider, then write its number into the code."}>
+                <button type="button" className="btn" disabled={!program.changes.length || !program.fresh || !!program.problem} onClick={burn}><Flame {...icon} />Burn to code</button>
+              </TipWrap>
+              {burning && <p role="status">{burning}</p>}
+            </section>
+          )}
+        </aside>}
+        <div className="sim-fold" data-open={controls}>
+          <IconBtn name="Controls" tip={controls ? "Fold them away." : "Stand, walk, trot, balance and pushes."} icon={controls ? ChevronRight : ChevronLeft} aria-expanded={controls} aria-controls={controls ? "sim-controls" : undefined} onClick={() => setControls(!controls)} />
+        </div>
       </section>
     </main>
   );

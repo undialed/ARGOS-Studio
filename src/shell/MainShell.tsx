@@ -27,7 +27,7 @@ export function MainShell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       const w = WORKSPACES.find((x) => x.key === e.key);
       if (w) setWs(w.id); // no animation: keyboard action used all the time
     };

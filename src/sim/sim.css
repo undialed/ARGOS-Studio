@@ -2,7 +2,16 @@
 @import "../live/live.css";
 .sim { display: grid; }
 .sim-main { position: absolute; inset: 0 296px 0 0; display: flex; flex-direction: column; }
-.sim-view { position: relative; flex: 1; min-height: 0; }
+.sim-main[data-wide="true"] { right: 8px; }
+.sim-main[data-wide="true"] .cube { right: 60px; }
+/* The arrow that folds the controls away. */
+.sim-fold { position: absolute; z-index: 1; top: 16px; right: 16px; border-radius: 12px; background: #fff; box-shadow: var(--lift); }
+.sim-fold[data-open="true"] { top: 32px; right: 20px; background: none; box-shadow: none; }
+.sim-panel .seg.wide { margin-right: 36px; }
+.sim-panel { transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .sim-panel { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) { .sim-panel { transition: opacity 160ms ease-out; } @starting-style { .sim-panel { transform: none; } } }
+.sim-view { position: relative; flex: 1; min-height: 0; container-type: size; }
 .sim-stats { position: relative; flex: none; margin: 0 8px 16px 16px; border-radius: 16px; background: #fff; box-shadow: var(--lift); }
 .sim-stats > div:first-child { display: grid; grid-template-columns: repeat(5, 1fr); }
 /* Plain inline text: Safari keeps old grid column widths when a value changes, and the two texts overlap. */
@@ -14,7 +23,6 @@
 .sim-trace svg { display: block; width: calc(100% - 32px); height: 100%; border-bottom: 1px solid var(--rule-strong); }
 .sim-trace small { position: absolute; right: 0; top: 0; font-size: 12px; color: var(--graphite); }
 .sim .live-caption { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sim .sim-transport { bottom: 156px; }
 .sim-transport .btn[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); }
 .sim-problems { position: absolute; top: 60px; left: 16px; display: grid; gap: 6px; justify-items: start; font-size: 13px; }
 .sim-problems span { display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 12px; color: var(--fault);
@@ -33,3 +41,7 @@
 .sim-push > div:last-child { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 4px; }
 .sim-push .btn.icon { width: 100%; }
 .sim-note { display: flex; gap: 6px; margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--fault); }
+.sim-burn { position: sticky; bottom: 0; background: #fff; }
+.sim-burn .btn { width: 100%; justify-content: center; }
+.sim-burn .tip-wrap { display: flex; }
+.sim-burn p { margin: 0; font-size: 13px; line-height: 18px; color: var(--graphite); }

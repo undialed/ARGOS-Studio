@@ -1,0 +1,59 @@
+/* A type poster: one tall mono face, white paper, hairlines, orange. --seq-orange is dark enough to read small. */
+.seq-panel { --seq-orange: #d93600; position: relative; z-index: 1; flex: none; height: clamp(256px, 40%, 380px); margin: -4px 8px 16px 16px; display: flex; flex-direction: column; container: seq / inline-size; background: #fff; border-radius: 16px; box-shadow: var(--lift); overflow: hidden; }
+.seq-panel header { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 16px; }
+.seq-panel header strong { margin-right: 8px; font-size: 16px; font-weight: 500; }
+.seq-examples { flex: 1; display: flex; gap: 2px; }
+.seq-examples .btn { height: 28px; padding: 0 8px; border-radius: 8px; font-size: 13px; font-weight: 400; white-space: nowrap; }
+.seq-play { display: flex; gap: 8px; margin-left: 8px; }
+/* The page sits behind the outline, so a highlighted line can't cut through it. */
+.seq-code { isolation: isolate; flex: 1; min-height: 0; overflow: auto; background: #fff; border-block: 1px solid var(--rule); cursor: text; }
+.seq-code:focus-within { outline: 2px solid var(--capstan); outline-offset: -2px; }
+.seq-page { position: relative; z-index: -1; min-width: 100%; width: max-content; min-height: 100%; }
+.seq-page pre, .seq-page textarea { margin: 0; padding: 8px 16px 8px 40px; border: 0; font: 14px/22px var(--f-ui); white-space: pre; tab-size: 4; letter-spacing: 0; }
+.seq-page pre { counter-reset: line; }
+.seq-page textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; outline: 0; overflow: hidden; background: transparent; color: transparent; caret-color: var(--ink); -webkit-user-select: text; user-select: text; }
+.seq-page textarea::selection { background: rgba(255, 90, 31, 0.28); color: transparent; }
+.seq-line { position: relative; min-height: 22px; margin: 0 -16px 0 -40px; padding: 0 16px 0 40px; color: var(--ink); }
+.seq-line::before { counter-increment: line; content: counter(line); position: absolute; left: 0; width: 28px; text-align: right; font-size: 12px; color: var(--graphite-2); }
+.seq-line [data-kind="move"] { font-weight: 650; color: var(--seq-orange); }
+.seq-line [data-kind="num"] { color: var(--seq-orange); }
+.seq-line [data-kind="word"] { font-weight: 650; }
+.seq-line [data-kind="text"] { color: var(--graphite); }
+.seq-line [data-kind="note"] { color: #75756f; }
+.seq-line[data-now="true"], .seq-line[data-now="true"]::before { background: var(--capstan); color: var(--ink); }
+.seq-line[data-now="true"] span { color: inherit; }
+.seq-line[data-bad="true"] { background: var(--fault-wash); box-shadow: inset 3px 0 0 var(--fault); }
+.seq-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.seq-moves .btn { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 400; }
+.seq-panel footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; }
+.seq-panel footer .more { display: contents; }
+.seq-panel footer .more > :not(:first-child) { order: 1; width: 100%; margin: 0; padding: 0; }
+.seq-panel footer p { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; gap: 6px; min-height: 18px; margin: 3px 0; font-size: 13px; line-height: 18px; color: var(--graphite); overflow-wrap: anywhere; }
+.seq-panel footer p[data-bad="true"] { color: var(--fault); }
+.seq-panel footer p svg { flex: none; }
+.seq-out { flex: none; max-height: 48px; overflow: auto; margin: 8px 16px 0; padding: 6px 8px; border-radius: 8px; background: var(--paper); font: 12px/18px var(--f-ui); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.seq-wait { animation: seq-turn 1s linear infinite; }
+@keyframes seq-turn { to { transform: rotate(1turn); } }
+/* A narrow window: the MuJoCo button keeps its icon, its name moves to the tip. */
+@container seq (max-width: 740px) { .seq-play .btn .seq-name { display: none; } .seq-play { gap: 4px; margin-left: 4px; } }
+/* Over a low view: a smaller cube. */
+@container (max-height: 340px) { .cube { transform: scale(0.7); transform-origin: top right; } }
+@media (prefers-reduced-motion: reduce) { .seq-wait { animation-duration: 4s; } }
+.seq-code[hidden] { display: none; }
+.seq-examples .btn[aria-pressed="true"], .seq-panel header .btn.icon[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); }
+/* Room for three digits. */
+.seq-code[data-wide="true"] :is(pre, textarea) { padding-left: 48px; }
+.seq-code[data-wide="true"] .seq-line { margin-left: -48px; padding-left: 48px; }
+.seq-code[data-wide="true"] .seq-line::before { width: 36px; }
+.seq-examples .btn i { width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--capstan); }
+.seq-jump { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font: 13px var(--f-ui); }
+.seq-jump:focus-visible { outline: 2px solid var(--signal); }
+.seq-panel header strong { font-size: 17px; }
+.seq-examples .btn, .seq-moves .btn, .seq-panel .more-btn, .seq-panel footer p { font-size: 14px; }
+.seq-examples .btn[aria-pressed="true"] { background: none; color: var(--seq-orange); text-decoration: underline; text-underline-offset: 5px; }
+.seq-play .btn { white-space: nowrap; }
+.seq-play .btn.primary:not(:disabled, [data-playing="true"]) { background: var(--capstan); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .seq-play .btn.primary:not(:disabled, [data-playing="true"]):hover { background: #ff7242; }
+  .seq-examples .btn:hover { background: none; color: var(--seq-orange); }
+}

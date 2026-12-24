@@ -2,17 +2,26 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import * as T from "three";
 import { model, ModelProps } from "./model";
 import { axes, mix, near, orbit, View } from "./orbit";
+import { TipWrap } from "../ui/Tip";
 import { ViewCube } from "./ViewCube";
+import "./panes.css";
 
 const HOME: View = { yaw: -29.3, pitch: 16, roll: 0 };
 const FOV = 44; // degrees, for views with a floor
 const TURN = 320; // ms for a move started from the cube
+/** Fixed views beside the main one, in a 2 by 2 grid. Top sits above Left with the front on the same side, so they line up. */
+const PANES: readonly { name: string; view: View }[] = [
+  { name: "Top", view: { yaw: 0, pitch: 90, roll: 0 } },
+  { name: "Front", view: { yaw: -90, pitch: 0, roll: 0 } },
+  { name: "Left", view: { yaw: 0, pitch: 0, roll: 0 } },
+];
 type Rig = { go(to: (from: View) => View, animate: boolean): void; drag(right: number, up: number): void; home(animate: boolean): void };
 
-export function RobotView(props: ModelProps) {
+export function RobotView({ panes = false, ...props }: ModelProps & { panes?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const update = useRef<(p: ModelProps) => void>(undefined);
   const rig = useRef<Rig>(undefined);
+  const small = useRef<(HTMLCanvasElement | null)[]>([]);
   const [view, setView] = useState(HOME);
   const [error, setError] = useState(false);
   const go = useCallback<Rig["go"]>((to, animate) => rig.current?.go(to, animate), []);
@@ -43,13 +52,40 @@ export function RobotView(props: ModelProps) {
       sun = new T.DirectionalLight(0xffffff, 2);
     sun.position.set(-0.6, 1, 0.8);
     scene.add(robot.root, robot.floor, new T.HemisphereLight(0xffffff, 0xd2d2ce, 1.7), sun);
-    let raf = 0;
+    let raf = 0, drawn = [0, 0]; // drawn: canvas size, px
     const render = () => {
       if (raf || document.hidden || !el.clientWidth) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        if (!document.hidden && el.clientWidth) renderer.render(scene, camera);
+        if (document.hidden || !el.clientWidth) return;
+        if (PANES.map(drawPane).some(Boolean)) {
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, drawn[0], drawn[1]);
+        }
+        renderer.render(scene, camera);
       });
+    };
+    /** Draws a fixed view in a corner of the main canvas and copies it out, so all views share one model. */
+    const side = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
+    const drawPane = ({ view }: (typeof PANES)[number], i: number) => {
+      const to = small.current[i], w = to?.clientWidth, h = to?.clientHeight, ratio = renderer.getPixelRatio();
+      if (!to || !w || !h) return false;
+      const W = Math.round(w * ratio), H = Math.round(h * ratio);
+      if (to.width !== W || to.height !== H) Object.assign(to, { width: W, height: H });
+      const tall = Math.max(0.24, (0.31 * h) / w), across = (tall * w) / h;
+      Object.assign(side, { left: -across, right: across, top: tall, bottom: -tall });
+      side.updateProjectionMatrix();
+      const [r, u, out] = axes(view).map((a) => new T.Vector3(...a));
+      side.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(r, u, out));
+      side.position.copy(middle).addScaledVector(out, 1.36);
+      renderer.setViewport(0, 0, w, h);
+      renderer.setScissor(0, 0, w, h);
+      renderer.setScissorTest(true);
+      renderer.render(scene, side);
+      const c = to.getContext("2d")!;
+      c.clearRect(0, 0, W, H);
+      c.drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H);
+      return true;
     };
     // ---- camera: `now` is drawn, `goal` is where a cube click is taking it
     const middle = new T.Vector3(0, -0.085, 0), target = middle.clone();
@@ -124,11 +160,11 @@ export function RobotView(props: ModelProps) {
       const w = el.clientWidth,
         h = el.clientHeight;
       if (!w || !h) return;
-      wide = Math.max(0.35, (0.43 * w) / h);
+      wide = Math.max(0.35, ((el.dataset.panes === "true" ? 0.33 : 0.43) * w) / h);
       half = (wide * h) / w;
       if (camera instanceof T.PerspectiveCamera) camera.aspect = w / h;
       else Object.assign(camera, { left: -wide, right: wide, top: half, bottom: -half });
-      let drawn = [w, h];
+      drawn = [w, h];
       if (stage && camera instanceof T.PerspectiveCamera) {
         // Same picture, continued under the panels to the edges of the stage, so the floor has no cut edge.
         const a = el.getBoundingClientRect(), b = stage.getBoundingClientRect(), x = b.left - a.left, y = b.top - a.top;
@@ -172,10 +208,24 @@ export function RobotView(props: ModelProps) {
   useLayoutEffect(() => update.current?.(props));
   return (
     <>
-      <div ref={host} style={{ position: "absolute", inset: 0 }}>
-        {error && <div className="soon">3D view unavailable</div>}
+      <div className="view-main" data-panes={panes}>
+        <div ref={host} className="view-host" data-panes={panes}>
+          {error && <div className="soon">3D view unavailable</div>}
+        </div>
+        {!error && <ViewCube view={view} go={go} drag={drag} home={home} />}
       </div>
-      {!error && <ViewCube view={view} go={go} drag={drag} home={home} />}
+      {panes && !error && (
+        <div className="panes" role="group" aria-label="Other views">
+          {PANES.map((p, i) => (
+            <TipWrap key={p.name} tip="Click to look from here in the main view">
+              <button type="button" className="pane" aria-label={`Look from ${p.name.toLowerCase()} in the main view`} onClick={(e) => go((v) => near(p.view, v), e.detail > 0)}>
+                <canvas ref={(c) => { small.current[i] = c; }} />
+                <span>{p.name}</span>
+              </button>
+            </TipWrap>
+          ))}
+        </div>
+      )}
     </>
   );
 }

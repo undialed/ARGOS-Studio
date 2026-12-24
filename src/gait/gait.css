@@ -48,6 +48,8 @@
 .ge-fig small { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--graphite); }
 .ge-figs + .more { margin: -4px 0 -8px; }
 .ge-row { display: flex; align-items: center; justify-content: space-between; }
+.ge-row > span { white-space: nowrap; }
+.ge-row .seg button { padding: 0 9px; }
 .ge-stats { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; font-size: 13px; }
 .ge-stats dt { color: var(--graphite); }
 .ge-stats dd { margin: 0; text-align: right; }

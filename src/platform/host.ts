@@ -80,6 +80,34 @@ export async function openGaitFile(): Promise<GaitPath | null> {
   });
 }
 
+/** Open a text file the user picks. Null if cancelled. */
+export async function openTextFile(ext: string, label: string): Promise<{ name: string; text: string } | null> {
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const { invoke } = await import("@tauri-apps/api/core");
+    const file = await open({ multiple: false, filters: [{ name: label, extensions: [ext] }] }).catch(asError);
+    if (!file || Array.isArray(file)) return null;
+    return { name: file.split("/").pop() ?? file, text: await invoke<string>("read_text", { path: file }).catch(asError) };
+  }
+  return new Promise((res, rej) => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = `.${ext}`;
+    inp.onchange = () => { const f = inp.files?.[0]; if (f) f.text().then((text) => ({ name: f.name, text })).then(res, rej); else res(null); };
+    inp.oncancel = () => res(null);
+    inp.click();
+  });
+}
+
+/** Write these files to the ARGOS MuJoCo folder and open MuJoCo on them. */
+export async function openMujoco(files: [name: string, text: string][]): Promise<void> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("mujoco_open", { files }).catch(asError);
+}
+export async function mujocoStatus(): Promise<{ running: boolean; ready: boolean; log: string }> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<{ running: boolean; ready: boolean; log: string }>("mujoco_status").catch(asError);
+}
+
 /** Save any text file the user picks a place for. Returns the file name, or null if cancelled. */
 export async function saveTextFile(suggested: string, text: string, ext: string, label: string): Promise<string | null> {
   if (isTauri) {

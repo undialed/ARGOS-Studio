@@ -61,10 +61,11 @@ export class Sim {
   private stance = 1;
   private speed = 0; // m/s, forward
   private path?: GaitPath;
-  private next?: { path: GaitPath; pattern: Pattern }; // starts once the robot stands
+  private next?: { path: GaitPath; pattern: Pattern; order: readonly number[] }; // starts once the robot stands
   protected share = [1, 1, 1, 1]; // of the weight, per leg
   private held = LEGS.map(() => ({ foot: STAND, ab: 0 })); // last foot each leg could reach
   private pattern: Pattern = "stand";
+  private order: readonly number[] = PHASE.stand;
   private phase = 0;
   private blend = 0;
   private offset = LEGS.map(() => ({ x: 0, z: 0 }));
@@ -81,6 +82,12 @@ export class Sim {
   private lean = LEGS.map(() => 0);
   private grade = [0, 0]; // slow part of the lean: the slope underfoot
   private height = 0;
+  // Set by a program (sequence.ts), all at rest otherwise.
+  moved: XYZ[] = LEGS.map(() => [0, 0, 0]); // each foot from where stand or the gait puts it, m
+  raised = [0, 0, 0, 0]; // 1 when a foot is held up and carries nothing
+  boost = 0; // m/s2, extra push from the legs
+  turning = 0; // rad/s, to the left
+  private goal = 0; // heading to hold, rad to the left of the start
   private fell = false;
   private blocked = false;
   private force: XYZ | null = null;
@@ -121,6 +128,10 @@ export class Sim {
     this.rate = [0, 0];
     this.lean = LEGS.map(() => 0);
     this.grade = [0, 0];
+    this.moved = LEGS.map(() => [0, 0, 0]);
+    this.raised = [0, 0, 0, 0];
+    this.boost = this.turning = this.goal = 0;
+    this.easing = false;
     this.phase = this.blend = this.peak = 0;
     this.height = this.balance.height;
     this.fell = this.blocked = false;
@@ -131,8 +142,8 @@ export class Sim {
     this.late = Array(Math.round(S.imu_delay / STEP)).fill(this.felt);
   }
   /** Foot path and leg order. Returns why the gait cannot be used, or "". */
-  gait(path: GaitPath, pattern: Pattern) {
-    if (pattern === "stand") {
+  gait(path: GaitPath | null, pattern: Pattern, order: readonly number[] = PHASE[pattern]) {
+    if (pattern === "stand" || !path) {
       this.walking = false;
       this.next = undefined;
       return "";
@@ -140,10 +151,10 @@ export class Sim {
     const check = checkPath(path);
     if (!check.ok) return check.reason!;
     // Another leg order or foot path would make the feet jump. Stand in between, as the firmware insists.
-    const p = this.path, same = p && this.pattern === pattern && p.stance === path.stance && p.stanceFlat === path.stanceFlat &&
+    const p = this.path, same = p && order.every((x, i) => x === this.order[i]) && p.stance === path.stance && p.stanceFlat === path.stanceFlat &&
       JSON.stringify(p.anchors) === JSON.stringify(path.anchors);
     if (this.pattern !== "stand" && !same) {
-      this.next = { path, pattern };
+      this.next = { path, pattern, order };
       this.walking = false;
       return "";
     }
@@ -155,10 +166,21 @@ export class Sim {
     this.stance = path.stance;
     if (this.pattern === "stand") this.phase = 0;
     this.pattern = pattern;
+    this.order = order;
     this.walking = true;
     return "";
   }
   private walking = false;
+  /** Drop what a program was doing. The feet go back over half a second. */
+  rest() {
+    this.boost = this.turning = 0;
+    this.raised = [0, 0, 0, 0];
+    this.gait(null, "stand");
+    this.easing = true;
+  }
+  private easing = false;
+  /** What the legs are doing now. A gait that was asked to stop still counts until it stands. */
+  get doing(): Pattern | null { return this.next || (!this.walking && this.pattern !== "stand") ? null : this.pattern; }
   friction(mu: number) {
     this.world.friction = mu;
     this.model.geom_friction[0] = mu;
@@ -204,10 +226,15 @@ export class Sim {
     for (const [i, k] of [[0, 0], [1, 2]]) this.rate[i] += 0.05 * ((up[k] - this.up[k]) / STEP - this.rate[i]); // 20 ms filter
     this.up = up;
     [0, 2].forEach((k, i) => (this.grade[i] = b.on ? clamp(this.grade[i] + b.level * up[k] * STEP * 1.5, 0.27) : 0));
+    if (this.easing) {
+      let left = 0;
+      this.moved = this.moved.map((m) => m.map((x) => { const y = x - clamp(x, 0.12 * STEP); left += Math.abs(y); return y; }) as XYZ);
+      this.easing = left > 0;
+    }
     this.blend = Math.max(0, Math.min(1, this.blend + (this.walking ? STEP : -STEP)));
     if (!this.walking && !this.blend) {
       this.pattern = "stand";
-      if (this.next) this.gait(this.next.path, this.next.pattern);
+      if (this.next) this.gait(this.next.path, this.next.pattern, this.next.order);
     }
     if (this.pattern !== "stand") this.phase = (this.phase + STEP / this.period) % 1;
     this.height += clamp(b.height - this.height, 0.03 * 1000 * STEP); // 30 mm/s
@@ -221,11 +248,16 @@ export class Sim {
     this.blocked = false;
     const targets: number[] = [], extra: number[] = [];
     // Hold the heading it started with: standing feet turn the body, swinging feet reset.
-    const turn = b.on ? clamp(1.5 * Math.atan2(this.felt.heading[2], this.felt.heading[0]), 0.4) * amount : 0; // rad/s
+    const facing = Math.atan2(this.felt.heading[2], this.felt.heading[0]);
+    this.goal += this.turning * amount * STEP;
+    let off0 = facing + this.goal;
+    off0 -= 2 * Math.PI * Math.round(off0 / (2 * Math.PI));
+    if (this.turning && Math.abs(off0) > 0.4) this.goal -= off0 - clamp(off0, 0.4); // never aim further than it can keep up with
+    const turn = b.on ? clamp(1.5 * off0, 0.4) * amount : 0; // rad/s
     // Share of the weight per leg, handed over during the last and first 12% of a step.
     const share = this.share = LEGS.map((_, i) => {
-      if (this.pattern === "stand") return 1;
-      const u = (this.phase + PHASE[this.pattern][i]) % 1, edge = Math.min(0.12, this.stance / 3);
+      if (this.pattern === "stand") return 1 - this.raised[i];
+      const u = (this.phase + this.order[i]) % 1, edge = Math.min(0.12, this.stance / 3);
       const w = u >= this.stance ? 0 : smooth(Math.min(u, this.stance - u) / edge + 0.05);
       return 1 + amount * (w - 1);
     });
@@ -233,7 +265,7 @@ export class Sim {
     for (let i = 0; i < 4; i++) {
       let foot: V2 = STAND, off = this.offset[i];
       if (this.timing && this.pattern !== "stand") {
-        const u = (this.phase + PHASE[this.pattern][i]) % 1;
+        const u = (this.phase + this.order[i]) % 1;
         const p = this.timing.at(u * this.period).p;
         foot = { x: STAND.x + amount * (p.x / 1000 - STAND.x), y: STAND.y + amount * (p.y / 1000 - STAND.y) };
         const swing = u >= this.stance;
@@ -251,8 +283,8 @@ export class Sim {
         }
       }
       const [mx, , mz] = this.mounts[i];
-      const x = foot.x + off.x, z = off.z;
-      let y = foot.y - this.height / 1000;
+      const [ox, oy, oz] = this.moved[i], x = foot.x + off.x + ox, z = off.z + oz;
+      let y = foot.y - this.height / 1000 + oy;
       if (b.on) {
         // Shorten the legs on the high side, lengthen the low side.
         const lean = (mx + x) * (b.level * up[0] + this.grade[0] + b.damping * this.rate[0]) + (mz + z) * (b.level * up[2] + this.grade[1] + b.damping * this.rate[1]);
@@ -260,7 +292,7 @@ export class Sim {
       } else this.lean[i] -= (STEP / 0.02) * this.lean[i];
       y += this.lean[i];
       const long = -Math.hypot(y, z), r = reach({ x, y: long });
-      const W = b.on ? (b.support * this.robot.mass * 9.81 * share[i]) / total : 0;
+      const W = b.on ? (b.support * this.robot.mass * (9.81 + this.boost) * share[i]) / total : 0;
       // Paths stop at 140 degrees of opening. Balance may use what is left, up to slope()'s limit.
       if ((r.status === "ok" || r.status === "straight") && slope({ x, y: long })) {
         this.held[i] = { foot: { x, y: long }, ab: Math.atan2(-z, -y) };

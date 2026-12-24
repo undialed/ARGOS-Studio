@@ -1,0 +1,165 @@
+{
+ "gait": {
+  "version": 1,
+  "name": "default step (C)",
+  "stanceFlat": true,
+  "stepTime": 1,
+  "stance": 0.6,
+  "anchors": [
+   {
+    "id": "a0",
+    "x": 13.2,
+    "y": -259.5,
+    "hin": {
+     "x": -6,
+     "y": 0
+    },
+    "hout": {
+     "x": 6,
+     "y": 0
+    },
+    "mode": "smooth"
+   },
+   {
+    "id": "a1",
+    "x": -16.8,
+    "y": -219.5,
+    "hin": {
+     "x": 19,
+     "y": 0
+    },
+    "hout": {
+     "x": -19,
+     "y": 0
+    },
+    "mode": "smooth"
+   },
+   {
+    "id": "a2",
+    "x": -46.8,
+    "y": -259.5,
+    "hin": {
+     "x": -6,
+     "y": 0
+    },
+    "hout": {
+     "x": 6,
+     "y": 0
+    },
+    "mode": "smooth"
+   }
+  ]
+ },
+ "balance": {
+  "on": true,
+  "support": 1,
+  "level": 0.6,
+  "damping": 0.07,
+  "step": 0.1,
+  "height": 0
+ },
+ "robot": {
+  "mass": 11,
+  "length": 0.34,
+  "width": 0.23,
+  "torque": 16
+ },
+ "world": {
+  "friction": 0.8,
+  "slope": 0
+ },
+ "params": {
+  "leg": {
+   "thigh": 0.1398,
+   "shin": 0.18,
+   "crank": 0.0902,
+   "back_arm": 0.1,
+   "pushrod": 0.12,
+   "back_arm_offset_deg": -154.9,
+   "open_angle_max_deg": 140
+  },
+  "joints": {
+   "hip": {
+    "node": 1,
+    "deg_per_turn": 45.12,
+    "zero_deg": 10.27,
+    "soft_limits": [
+     -2.58,
+     -0.05
+    ],
+    "stops": [
+     -2.63,
+     0
+    ]
+   },
+   "knee": {
+    "node": 2,
+    "deg_per_turn": 45.65,
+    "zero_deg": 111,
+    "soft_limits": [
+     -2.4,
+     -0.05
+    ],
+    "stops": [
+     null,
+     0
+    ]
+   }
+  },
+  "stand": {
+   "foot": [
+    -0.0168,
+    -0.2595
+   ]
+  },
+  "gait_limits": {
+   "vel_limit": 15,
+   "vel_safety": 1.4,
+   "vel_margin": 0.9,
+   "check_dt": 0.002,
+   "step_time": [
+    0.4,
+    5
+   ],
+   "stance": [
+    0.4,
+    0.8
+   ],
+   "step_length_max": 0.12,
+   "step_height_max": 0.06
+  },
+  "default_gait": {
+   "length": 0.06,
+   "height": 0.04,
+   "step_time": 1,
+   "stance": 0.6
+  },
+  "sim": {
+   "mass": 11,
+   "hip_length": 0.34,
+   "hip_width": 0.23,
+   "thigh_mass": 0.14,
+   "shin_mass": 0.14,
+   "foot_mass": 0.03,
+   "crank_mass": 0.05,
+   "rod_mass": 0.03,
+   "foot_radius": 0.011,
+   "rotor_inertia": 0.0001,
+   "joint_damping": 0.05,
+   "abduction_range_deg": 30,
+   "peak_torque": 20,
+   "usable_torque": 16,
+   "imu_delay": 0.01,
+   "drive_gains": {
+    "pos": 20,
+    "vel": 0.25,
+    "vel_int": 0.5
+   }
+  },
+  "known_gaps": [
+   "Knee stalls ~0.7 motor turns short of its stop when the thigh is low. The dead point may be why (not confirmed). Reach near low-thigh poses is optimistic.",
+   "Knee has no hard stop on its open side: software limits are the only protection."
+  ]
+ },
+ "xml": "<mujoco model=\"argos\">\n  <compiler angle=\"degree\" autolimits=\"true\"/>\n  <option timestep=\"0.001\" integrator=\"implicitfast\" cone=\"elliptic\" impratio=\"10\"/>\n  <visual><headlight ambient=\"0.3 0.3 0.3\" diffuse=\"0.25 0.25 0.25\" specular=\"0 0 0\"/></visual>\n  <asset>\n    <texture name=\"sky\" type=\"skybox\" builtin=\"flat\" rgb1=\"0.96 0.96 0.95\" rgb2=\"0.96 0.96 0.95\" width=\"8\" height=\"48\"/>\n    <texture name=\"tiles\" type=\"2d\" builtin=\"checker\" rgb1=\"0.86 0.86 0.83\" rgb2=\"0.81 0.81 0.78\" width=\"64\" height=\"64\"/>\n    <material name=\"tiles\" texture=\"tiles\" texrepeat=\"5 5\" texuniform=\"true\"/>\n  </asset>\n  <default><geom rgba=\"0.98 0.98 0.97 1\"/></default>\n  <statistic center=\"0 0 0.2\" extent=\"0.8\"/>\n  <worldbody>\n    <light pos=\"0 0 3\" dir=\"-0.2 0.2 -1\" directional=\"true\" diffuse=\"0.4 0.4 0.4\"/>\n    <geom name=\"floor\" type=\"plane\" material=\"tiles\" rgba=\"1 1 1 1\" size=\"0 0 1\" euler=\"0 0 0\" friction=\"0.8 0.005 0.0001\" priority=\"1\" contype=\"1\" conaffinity=\"2\"/>\n    <body name=\"trunk\" pos=\"0 0 0.3\">\n      <freejoint name=\"root\"/>\n      <geom type=\"box\" size=\"0.2 0.075 0.03\" mass=\"9.436\" contype=\"2\" conaffinity=\"1\"/>\n    <body name=\"FL\" pos=\"-0.17 -0.115 0\">\n      <joint name=\"FL0\" axis=\"1 0 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-30 30\" limited=\"true\"/>\n      <geom type=\"sphere\" size=\"0.02\" mass=\"0.001\" rgba=\"1 0.353 0.122 1\" contype=\"0\" conaffinity=\"0\"/>\n      <body name=\"FLthigh\">\n        <joint name=\"FL1\" axis=\"0 -1 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-108.3956 10.27\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.1398 0 0\" size=\"0.012\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"FLshin\" pos=\"0.1398 0 0\">\n          <joint name=\"FLk\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"-0.09055688 0 -0.042419942 0.16 0 0\" size=\"0.008\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n          <geom name=\"FLfoot\" type=\"sphere\" pos=\"0.18 0 0\" size=\"0.011\" mass=\"0.03\" rgba=\"0.15 0.15 0.15 1\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"FLfoot\" pos=\"0.18 0 0\" size=\"0.0143\"/>\n          <site name=\"FLR\" pos=\"-0.09055688 0 -0.042419942\"/>\n        </body>\n      </body>\n      <body name=\"FLcrank\">\n        <joint name=\"FL2\" axis=\"0 -1 0\" armature=\"0.006219041\" damping=\"0.05\" range=\"-249 111\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.0902 0 0\" size=\"0.008\" mass=\"0.05\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"FLrod\" pos=\"0.0902 0 0\">\n          <joint name=\"FLp\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"0 0 0 0.12 0 0\" size=\"0.004\" mass=\"0.03\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"FLC\" pos=\"0.12 0 0\"/>\n        </body>\n      </body>\n    </body>\n    <body name=\"FR\" pos=\"-0.17 0.115 0\">\n      <joint name=\"FR0\" axis=\"1 0 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-30 30\" limited=\"true\"/>\n      <geom type=\"sphere\" size=\"0.02\" mass=\"0.001\" rgba=\"1 0.353 0.122 1\" contype=\"0\" conaffinity=\"0\"/>\n      <body name=\"FRthigh\">\n        <joint name=\"FR1\" axis=\"0 -1 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-108.3956 10.27\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.1398 0 0\" size=\"0.012\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"FRshin\" pos=\"0.1398 0 0\">\n          <joint name=\"FRk\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"-0.09055688 0 -0.042419942 0.16 0 0\" size=\"0.008\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n          <geom name=\"FRfoot\" type=\"sphere\" pos=\"0.18 0 0\" size=\"0.011\" mass=\"0.03\" rgba=\"0.15 0.15 0.15 1\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"FRfoot\" pos=\"0.18 0 0\" size=\"0.0143\"/>\n          <site name=\"FRR\" pos=\"-0.09055688 0 -0.042419942\"/>\n        </body>\n      </body>\n      <body name=\"FRcrank\">\n        <joint name=\"FR2\" axis=\"0 -1 0\" armature=\"0.006219041\" damping=\"0.05\" range=\"-249 111\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.0902 0 0\" size=\"0.008\" mass=\"0.05\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"FRrod\" pos=\"0.0902 0 0\">\n          <joint name=\"FRp\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"0 0 0 0.12 0 0\" size=\"0.004\" mass=\"0.03\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"FRC\" pos=\"0.12 0 0\"/>\n        </body>\n      </body>\n    </body>\n    <body name=\"RL\" pos=\"0.17 -0.115 0\">\n      <joint name=\"RL0\" axis=\"1 0 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-30 30\" limited=\"true\"/>\n      <geom type=\"sphere\" size=\"0.02\" mass=\"0.001\" rgba=\"1 0.353 0.122 1\" contype=\"0\" conaffinity=\"0\"/>\n      <body name=\"RLthigh\">\n        <joint name=\"RL1\" axis=\"0 -1 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-108.3956 10.27\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.1398 0 0\" size=\"0.012\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"RLshin\" pos=\"0.1398 0 0\">\n          <joint name=\"RLk\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"-0.09055688 0 -0.042419942 0.16 0 0\" size=\"0.008\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n          <geom name=\"RLfoot\" type=\"sphere\" pos=\"0.18 0 0\" size=\"0.011\" mass=\"0.03\" rgba=\"0.15 0.15 0.15 1\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"RLfoot\" pos=\"0.18 0 0\" size=\"0.0143\"/>\n          <site name=\"RLR\" pos=\"-0.09055688 0 -0.042419942\"/>\n        </body>\n      </body>\n      <body name=\"RLcrank\">\n        <joint name=\"RL2\" axis=\"0 -1 0\" armature=\"0.006219041\" damping=\"0.05\" range=\"-249 111\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.0902 0 0\" size=\"0.008\" mass=\"0.05\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"RLrod\" pos=\"0.0902 0 0\">\n          <joint name=\"RLp\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"0 0 0 0.12 0 0\" size=\"0.004\" mass=\"0.03\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"RLC\" pos=\"0.12 0 0\"/>\n        </body>\n      </body>\n    </body>\n    <body name=\"RR\" pos=\"0.17 0.115 0\">\n      <joint name=\"RR0\" axis=\"1 0 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-30 30\" limited=\"true\"/>\n      <geom type=\"sphere\" size=\"0.02\" mass=\"0.001\" rgba=\"1 0.353 0.122 1\" contype=\"0\" conaffinity=\"0\"/>\n      <body name=\"RRthigh\">\n        <joint name=\"RR1\" axis=\"0 -1 0\" armature=\"0.006366003\" damping=\"0.05\" range=\"-108.3956 10.27\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.1398 0 0\" size=\"0.012\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"RRshin\" pos=\"0.1398 0 0\">\n          <joint name=\"RRk\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"-0.09055688 0 -0.042419942 0.16 0 0\" size=\"0.008\" mass=\"0.14\" contype=\"2\" conaffinity=\"1\"/>\n          <geom name=\"RRfoot\" type=\"sphere\" pos=\"0.18 0 0\" size=\"0.011\" mass=\"0.03\" rgba=\"0.15 0.15 0.15 1\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"RRfoot\" pos=\"0.18 0 0\" size=\"0.0143\"/>\n          <site name=\"RRR\" pos=\"-0.09055688 0 -0.042419942\"/>\n        </body>\n      </body>\n      <body name=\"RRcrank\">\n        <joint name=\"RR2\" axis=\"0 -1 0\" armature=\"0.006219041\" damping=\"0.05\" range=\"-249 111\"/>\n        <geom type=\"capsule\" fromto=\"0 0 0 0.0902 0 0\" size=\"0.008\" mass=\"0.05\" contype=\"2\" conaffinity=\"1\"/>\n        <body name=\"RRrod\" pos=\"0.0902 0 0\">\n          <joint name=\"RRp\" axis=\"0 -1 0\" damping=\"0.001\"/>\n          <geom type=\"capsule\" fromto=\"0 0 0 0.12 0 0\" size=\"0.004\" mass=\"0.03\" contype=\"2\" conaffinity=\"1\"/>\n          <site name=\"RRC\" pos=\"0.12 0 0\"/>\n        </body>\n      </body>\n    </body>\n    </body>\n  </worldbody>\n  <contact><exclude body1=\"FLthigh\" body2=\"FLcrank\"/><exclude body1=\"FRthigh\" body2=\"FRcrank\"/><exclude body1=\"RLthigh\" body2=\"RLcrank\"/><exclude body1=\"RRthigh\" body2=\"RRcrank\"/></contact>\n  <equality><connect site1=\"FLC\" site2=\"FLR\" solref=\"0.002 1\" solimp=\"0.99 0.999 0.0001\"/><connect site1=\"FRC\" site2=\"FRR\" solref=\"0.002 1\" solimp=\"0.99 0.999 0.0001\"/><connect site1=\"RLC\" site2=\"RLR\" solref=\"0.002 1\" solimp=\"0.99 0.999 0.0001\"/><connect site1=\"RRC\" site2=\"RRR\" solref=\"0.002 1\" solimp=\"0.99 0.999 0.0001\"/></equality>\n  <actuator><motor joint=\"FL0\" ctrlrange=\"-16 16\"/><motor joint=\"FL1\" ctrlrange=\"-16 16\"/><motor joint=\"FL2\" ctrlrange=\"-16 16\"/><motor joint=\"FR0\" ctrlrange=\"-16 16\"/><motor joint=\"FR1\" ctrlrange=\"-16 16\"/><motor joint=\"FR2\" ctrlrange=\"-16 16\"/><motor joint=\"RL0\" ctrlrange=\"-16 16\"/><motor joint=\"RL1\" ctrlrange=\"-16 16\"/><motor joint=\"RL2\" ctrlrange=\"-16 16\"/><motor joint=\"RR0\" ctrlrange=\"-16 16\"/><motor joint=\"RR1\" ctrlrange=\"-16 16\"/><motor joint=\"RR2\" ctrlrange=\"-16 16\"/></actuator>\n  <sensor><touch site=\"FLfoot\"/><framepos objtype=\"site\" objname=\"FLfoot\"/><framelinvel objtype=\"site\" objname=\"FLfoot\"/><framepos objtype=\"site\" objname=\"FLC\"/><framepos objtype=\"site\" objname=\"FLR\"/><touch site=\"FRfoot\"/><framepos objtype=\"site\" objname=\"FRfoot\"/><framelinvel objtype=\"site\" objname=\"FRfoot\"/><framepos objtype=\"site\" objname=\"FRC\"/><framepos objtype=\"site\" objname=\"FRR\"/><touch site=\"RLfoot\"/><framepos objtype=\"site\" objname=\"RLfoot\"/><framelinvel objtype=\"site\" objname=\"RLfoot\"/><framepos objtype=\"site\" objname=\"RLC\"/><framepos objtype=\"site\" objname=\"RLR\"/><touch site=\"RRfoot\"/><framepos objtype=\"site\" objname=\"RRfoot\"/><framelinvel objtype=\"site\" objname=\"RRfoot\"/><framepos objtype=\"site\" objname=\"RRC\"/><framepos objtype=\"site\" objname=\"RRR\"/></sensor>\n</mujoco>"
+}

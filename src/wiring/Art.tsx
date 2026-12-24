@@ -4,8 +4,8 @@
 import { ReactNode } from "react";
 import { Part } from "./library";
 
-export const FONT = '"Geist Variable", Geist, -apple-system, "Helvetica Neue", sans-serif';
-export const MONO = '"Geist Mono Variable", "Geist Mono", ui-monospace, Menlo, monospace';
+export const FONT = '"Victor Mono Variable", "Victor Mono", ui-monospace, Menlo, monospace';
+export const MONO = FONT;
 export const C = {
   ink: "#141414", pcb: "#242422", hub: "#3f3f3b", chip: "#0d0d0c", edge: "#5a5a55", steel: "#c9c9c4", steelDark: "#8d8d88",
   white: "#ffffff", print: "#f7f7f5", grey: "#6e6e6a", orange: "#ff5a1f", orangeDark: "#c9440f", fault: "#c8102e",

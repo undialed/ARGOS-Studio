@@ -10,9 +10,9 @@ A Mac app for ARGOS, a four-legged robot whose legs are driven by cables wound a
 
 [Download](https://github.com/undialed/ARGOS-Studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
 
-<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 15 degrees and recovers">
+<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 14 degrees and recovers">
 
-<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 15° and catches itself.</sub>
+<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 14° and catches itself.</sub>
 
 </div>
 
@@ -25,6 +25,28 @@ Drag the curve and the leg follows. Every point is checked against the motors' s
 
 ### Test it in simulation
 MuJoCo physics runs inside the app at 1,000 steps a second, with the real link lengths and the real knee linkage. Change the balance settings, the grip or the slope, push ARGOS from any side, and see how long it takes to recover.
+
+### Program it in Python
+Open **Sequence** in Sim and write a Python program: walk, trot, crouch, thrust, lift a foot, choose your own leg order, or drive the feet with your own function. Play it there, or press **MuJoCo** to run the same file in desktop MuJoCo with the same robot and balance (needs [uv](https://docs.astral.sh/uv/)). Programs only run in simulation for now.
+
+Move the sliders while it plays to try other step times, balance, grip or slope, then press **Burn to code** to write the new numbers into your program.
+
+<img src="docs/python.png" width="100%" alt="The Sim screen with a Python program below the robot. The line being played, a thrust, is highlighted in orange">
+
+**Full code** opens the Python behind the moves. Edit `argos.py` to add your own moves, or `argos_mujoco.py` to change the leg math and balance in desktop MuJoCo. Reset puts the original back.
+
+```python
+from argos import *
+
+def hop(up):
+    body(0.5, height=25 - up)   # crouch
+    thrust(0.12, up=up)         # push off
+    body(0.12, height=-20)      # legs ready to land
+    stand(1)
+
+for up in (50, 65, 80):
+    hop(up)
+```
 
 ### Tune the motors
 Run a small step test, compare it with the last one, and keep the better settings. If new settings make a joint shake, the old ones are built to come back on their own.
@@ -52,7 +74,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 
 1. Download the `.dmg` from [Releases](https://github.com/undialed/ARGOS-Studio/releases/latest). It needs a Mac with Apple silicon.
 2. Drag ARGOS Studio to Applications and open it. macOS blocks the first launch because the app isn't notarized by Apple. Choose **Open Anyway** in System Settings > Privacy & Security.
-3. Open **Sim** and press **Trot**. Set the step time to 0.5 s, then push it.
+3. Open **Sim**, click the arrow at the top right for the controls, and press **Trot**. Set the step time to 0.5 s, then push it.
 4. To try the other screens, click the plug icon and pick **Demo**, a pretend robot.
 
 ## Where it stands
@@ -76,6 +98,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 <details>
 <summary><b>What's in each folder</b></summary>
 
+- `mujoco/` — `argos.py` has the moves a program can use, and `argos_mujoco.py` plays one in desktop MuJoCo: `uv run argos_mujoco.py examples/walk.py`. `npm run codegen` writes `argos.json`
 - `robot/argos.yaml` — robot description, the single source of truth. `npm run codegen` writes
   `src/robot/params.gen.ts` and `generated/argos_params.h` (same names as the sketch; not included by it yet).
 - `src/robot/kinematics.ts` — line-for-line port of `leg_model.h` (legIK/legFK, turn mappings).
@@ -103,3 +126,5 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 
 ## License
 [MIT](LICENSE)
+
+The app also carries [Pyodide](https://pyodide.org) (MPL-2.0, with Python under the PSF license) and [MuJoCo](https://mujoco.org) (Apache-2.0), both unchanged. The app is set in [Victor Mono](https://rubjo.github.io/victor-mono/) (SIL Open Font License).

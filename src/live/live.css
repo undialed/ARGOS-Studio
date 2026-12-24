@@ -106,3 +106,14 @@
 .live-key.ghost {
   background: #a4a49e;
 }
+/* Four views: the key and buttons move under the panel, so nothing covers the robot. */
+.live-help[data-panes="true"] {
+  left: auto;
+  right: 172px;
+}
+.live-caption[data-panes="true"] {
+  inset: auto auto 68px calc(100% - 296px);
+}
+.live-caption[data-panes="true"] > .live-key:first-child {
+  margin-left: 0;
+}

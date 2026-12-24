@@ -29,14 +29,14 @@ export function xml(r: Robot, w: World) {
     return `
     <body name="${L}" pos="${n(x, -z, y)}">
       <joint name="${L}0" axis="1 0 0" armature="${n(arm[0])}" damping="${S.joint_damping}" range="-${S.abduction_range_deg} ${S.abduction_range_deg}" limited="true"/>
-      <geom type="sphere" size="0.02" mass="0.001" ${ghost}/>
+      <geom type="sphere" size="0.02" mass="0.001" rgba="1 0.353 0.122 1" ${ghost}/>
       <body name="${L}thigh">
         ${joint(L + "1", 1)}
         <geom type="capsule" fromto="0 0 0 ${n(L1, 0, 0)}" size="0.012" mass="${S.thigh_mass}" ${solid}/>
         <body name="${L}shin" pos="${n(L1, 0, 0)}">
           <joint name="${L}k" ${pin}/>
           <geom type="capsule" fromto="${n(Rx, 0, Rz)} ${n(L2 - 0.02, 0, 0)}" size="0.008" mass="${S.shin_mass}" ${solid}/>
-          <geom name="${L}foot" type="sphere" pos="${n(L2, 0, 0)}" size="${S.foot_radius}" mass="${S.foot_mass}" ${solid}/>
+          <geom name="${L}foot" type="sphere" pos="${n(L2, 0, 0)}" size="${S.foot_radius}" mass="${S.foot_mass}" rgba="0.15 0.15 0.15 1" ${solid}/>
           <site name="${L}foot" pos="${n(L2, 0, 0)}" size="${n(S.foot_radius * 1.3)}"/>
           <site name="${L}R" pos="${n(Rx, 0, Rz)}"/>
         </body>
@@ -56,8 +56,17 @@ export function xml(r: Robot, w: World) {
   return `<mujoco model="argos">
   <compiler angle="degree" autolimits="true"/>
   <option timestep="${STEP}" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <visual><headlight ambient="0.3 0.3 0.3" diffuse="0.25 0.25 0.25" specular="0 0 0"/></visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="flat" rgb1="0.96 0.96 0.95" rgb2="0.96 0.96 0.95" width="8" height="48"/>
+    <texture name="tiles" type="2d" builtin="checker" rgb1="0.86 0.86 0.83" rgb2="0.81 0.81 0.78" width="64" height="64"/>
+    <material name="tiles" texture="tiles" texrepeat="5 5" texuniform="true"/>
+  </asset>
+  <default><geom rgba="0.98 0.98 0.97 1"/></default>
+  <statistic center="0 0 0.2" extent="0.8"/>
   <worldbody>
-    <geom name="floor" type="plane" size="0 0 1" euler="0 ${n(w.slope)} 0" friction="${n(w.friction)} 0.005 0.0001" priority="1" contype="1" conaffinity="2"/>
+    <light pos="0 0 3" dir="-0.2 0.2 -1" directional="true" diffuse="0.4 0.4 0.4"/>
+    <geom name="floor" type="plane" material="tiles" rgba="1 1 1 1" size="0 0 1" euler="0 ${n(w.slope)} 0" friction="${n(w.friction)} 0.005 0.0001" priority="1" contype="1" conaffinity="2"/>
     <body name="trunk" pos="0 0 0.3">
       <freejoint name="root"/>
       <geom type="box" size="${n(r.length / 2 + 0.03, r.width / 2 - 0.04, 0.03)}" mass="${n(trunk)}" ${solid}/>${legs.join("")}

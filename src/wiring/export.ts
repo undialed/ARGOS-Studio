@@ -16,7 +16,7 @@ export function sheetHtml(r: Resolved, svg: string | null, date = new Date()): s
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>ARGOS wiring · ${esc(s.name)}</title>
 <style>
-body { font: 13px/1.5 "Geist Variable", Geist, -apple-system, "Helvetica Neue", sans-serif; color: #141414; margin: 32px; max-width: 1100px; }
+body { font: 13px/1.5 "Victor Mono Variable", "Victor Mono", ui-monospace, Menlo, monospace; color: #141414; margin: 32px; max-width: 1100px; }
 h1 { font-size: 20px; margin: 0 0 2px; letter-spacing: -.01em; }
 h2 { font-size: 15px; font-weight: 600; margin: 32px 0 8px; }
 .sub { color: #6e6e6a; margin: 0 0 18px; }

@@ -46,7 +46,7 @@ export function Diagram({ r, selected, onSelect, errors }: {
       <g {...tip(pinTip(title, g))}>
         <rect x={16} y={y - 14} width={TW - 16} height={28} fill="transparent" />
         {pins.length > 0 && at.map((d) => <circle key={d} cx={TW - 6} cy={y + d} r={2.6} fill={C.steel} />)}
-        <text x={TW - 18} y={y + 4.5} textAnchor="end" fontFamily={MONO} fontSize={12.5} fill={C.white}>{compact(pins)}</text>
+        <text x={TW - 18} y={y + 4.5} textAnchor="end" fontFamily={MONO} fontSize={12} fill={C.white}>{compact(pins)}</text>
       </g>
     );
   };

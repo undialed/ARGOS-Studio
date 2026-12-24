@@ -1,3 +1,4 @@
+mod mujoco;
 mod serial;
 use tauri::Manager;
 
@@ -17,6 +18,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(serial::Serial::default())
+        .manage(mujoco::Viewer::default())
         .setup(|_app| {
             #[cfg(target_os = "macos")]
             serial::monitor(_app.handle().clone());
@@ -33,6 +35,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             save_text,
             read_text,
+            mujoco::mujoco_open,
+            mujoco::mujoco_status,
             serial::ports,
             serial::serial_open,
             serial::serial_close,

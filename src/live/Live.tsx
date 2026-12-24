@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Info, LocateFixed, Move3d } from "lucide-react";
-import { IconBtn, InfoDot } from "../ui/Tip";
+import { ArrowDownToLine, ArrowUpFromLine, Info, LocateFixed, Move3d, Grid2x2 } from "lucide-react";
+import { IconBtn, InfoDot, useOpen } from "../ui/Tip";
 import { fresh, link, useLink } from "../link/store";
 import { bench, forward, neutral, Angles } from "../view3d/pose";
 import { RobotView } from "../view3d/RobotView";
@@ -21,6 +21,7 @@ const actions = [
 export function Live() {
   const s = useLink(),
     f = s.frame;
+  const [panes, setPanes] = useOpen("live-panes");
   const [confirm, setConfirm] = useState<"L" | "S" | "R" | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -72,10 +73,10 @@ export function Live() {
           <rect width="100%" height="100%" fill="url(#live-dots)" />
         </svg>
         <div className="live-view">
-          <RobotView angles={measured ?? hidden} command={target} active={[!!valid, false, false, false]} />
+          <RobotView panes={panes} angles={measured ?? hidden} command={target} active={[!!valid, false, false, false]} />
         </div>
-        <div className="live-caption">
-          {s.demo && "Demo · "}
+        <div className="live-caption" data-panes={panes}>
+          {s.demo && !(panes && valid) && "Demo · "}
           {!s.open
             ? "Offline"
             : !available
@@ -84,7 +85,7 @@ export function Live() {
                 ? "No reference"
                 : !valid
                   ? "Pose unavailable"
-                  : "Front left"}
+                  : !panes && "Front left"}
           {valid && (
             <>
               <span className="live-key" />
@@ -98,7 +99,8 @@ export function Live() {
             </>
           )}
         </div>
-        <div className="live-help">
+        <div className="live-help" data-panes={panes}>
+          <IconBtn name="Four views" tip={panes ? "Go back to one view." : "Show top, front and left too."} icon={Grid2x2} aria-expanded={panes} onClick={() => setPanes(!panes)} />
           <InfoDot
             icon={Move3d}
             label="View controls"
