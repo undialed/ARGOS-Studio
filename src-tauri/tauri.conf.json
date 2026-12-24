@@ -44,12 +44,12 @@
           "height": 400
         },
         "appPosition": {
-          "x": 180,
-          "y": 170
+          "x": 174,
+          "y": 174
         },
         "applicationFolderPosition": {
-          "x": 480,
-          "y": 170
+          "x": 486,
+          "y": 174
         }
       },
       "signingIdentity": "-"
