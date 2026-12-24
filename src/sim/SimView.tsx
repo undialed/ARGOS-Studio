@@ -11,7 +11,7 @@ import type { Ground } from "../view3d/model";
 import { RobotView } from "../view3d/RobotView";
 import { hips, STEP } from "./model";
 import { Recovery } from "./recovery";
-import { DEFAULTS, load as recall, RANGE, save, Settings } from "./settings";
+import { DEFAULTS, load as recall, RANGE, save, Settings, stepTime } from "./settings";
 import { BALANCE, forward, Pattern, Reading, ROBOT, Sim } from "./sim";
 import "./sim.css";
 
@@ -31,7 +31,7 @@ function Slide({ name, tip, range, value, set, show = String }: {
       {tip ? <TipWrap tip={tip}>{label}</TipWrap> : label}
       <span className="num">{show(value)}</span>
       <input type="range" aria-label={name} aria-valuetext={show(value)} min={lo} max={hi} step={step} value={value}
-        style={{ "--v": `${(100 * (value - lo)) / (hi - lo)}%` } as React.CSSProperties} onChange={(e) => set(+e.target.value)} />
+        style={{ "--v": `${Math.min(100, (100 * (value - lo)) / (hi - lo))}%` } as React.CSSProperties} onChange={(e) => set(+e.target.value)} />
     </div>
   );
 }
@@ -56,7 +56,7 @@ export function SimView({ gait }: { gait: GaitPath }) {
   const [s, setS] = useState<Settings>(recall);
   const [paused, setPaused] = useState(false), [slow, setSlow] = useState(false);
   const [shown, setShown] = useState<Shown>(), [error, setError] = useState("");
-  const mine = useMemo(() => ({ ...gait, stepTime: s.tempo ?? gait.stepTime }), [gait, s.tempo]);
+  const mine = useMemo(() => ({ ...gait, stepTime: stepTime(s, gait.stepTime) }), [gait, s.tempo, s.tempoOver]);
   const check = useMemo(() => checkPath(mine), [mine]);
   const live = useRef({ s, mine, paused, slow, pushed: null as number | null, reset: false });
   Object.assign(live.current, { s, mine, paused, slow });
@@ -212,8 +212,8 @@ export function SimView({ gait }: { gait: GaitPath }) {
               ))}
             </div>
             {s.pattern !== "stand" && (
-              <Slide name="Step time" tip={`Uses the foot path from Motion, ${gait.name}. Changing the time here leaves Motion alone. A trot usually needs quicker steps than a walk.`}
-                range={RANGE.tempo} value={mine.stepTime} set={(v) => set({ tempo: v })} show={(v) => `${v.toFixed(2)} s`} />
+              <Slide name="Step time" tip={`Follows Motion, ${gait.name}. Changing it here is only for Sim, until you change it in Motion. A trot usually needs quicker steps than a walk.`}
+                range={RANGE.tempo} value={mine.stepTime} set={(v) => set({ tempo: v, tempoOver: gait.stepTime })} show={(v) => `${v.toFixed(2)} s`} />
             )}
             {s.pattern !== "stand" && !check.ok && <p className="sim-note"><TriangleAlert {...icon} />Can't walk: {check.reason}</p>}
           </section>

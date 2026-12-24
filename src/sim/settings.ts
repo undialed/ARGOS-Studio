@@ -1,8 +1,11 @@
 import { BALANCE, Balance, Pattern, ROBOT, WORLD } from "./sim";
 import type { Robot, World } from "./model";
 
-export type Settings = { pattern: Pattern; tempo: number | null; balance: Balance; world: World; robot: Robot; push: number };
-export const DEFAULTS: Settings = { pattern: "stand", tempo: null, balance: BALANCE, world: WORLD, robot: ROBOT, push: 50 };
+export type Settings = { pattern: Pattern; tempo: number | null; tempoOver: number | null; balance: Balance; world: World; robot: Robot; push: number };
+export const DEFAULTS: Settings = { pattern: "stand", tempo: null, tempoOver: null, balance: BALANCE, world: WORLD, robot: ROBOT, push: 50 };
+/** Motion's step time, unless Sim is trying another one. `tempoOver` is the Motion value it was tried over,
+ *  so a new step time in Motion always wins. */
+export const stepTime = (s: Settings, motion: number) => (s.tempo !== null && s.tempoOver === motion ? s.tempo : motion);
 /** Slider limits: low, high, step. Loaded settings are held to the same limits. */
 export const RANGE = {
   tempo: [0.4, 2, 0.05],
@@ -23,6 +26,7 @@ export function parse(raw: string | null): Settings {
   return {
     pattern: ["stand", "walk", "trot"].includes(o?.pattern) ? o.pattern : "stand",
     tempo: Number.isFinite(o?.tempo) ? Math.min(RANGE.tempo[1], Math.max(RANGE.tempo[0], o.tempo)) : null,
+    tempoOver: Number.isFinite(o?.tempoOver) ? o.tempoOver : null,
     balance: hold(BALANCE, o?.balance), world: hold(WORLD, o?.world), robot: hold(ROBOT, o?.robot),
     push: hold({ push: DEFAULTS.push }, o).push,
   };

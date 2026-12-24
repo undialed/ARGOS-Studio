@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { DEFAULTS, load, parse, save } from "./settings";
+import { DEFAULTS, load, parse, save, stepTime } from "./settings";
 it("survives missing, broken and out-of-range saved settings", () => {
   for (const raw of [null, "", "{", "[]", '"x"', '{"robot":null,"balance":7}']) expect(parse(raw)).toEqual(DEFAULTS);
   const s = parse(JSON.stringify({ ...DEFAULTS, pattern: "fly", tempo: 99, robot: { mass: -4, length: "a", width: null, torque: 1e9 }, world: { friction: 0.3, slope: 90 } }));
@@ -23,4 +23,12 @@ it("works without storage", () => {
   expect(load()).toEqual(DEFAULTS);
   expect(() => save(DEFAULTS)).not.toThrow();
   vi.unstubAllGlobals();
+});
+it("step time follows Motion until Sim changes it, and again once Motion changes", () => {
+  expect(stepTime(DEFAULTS, 1.3)).toBe(1.3);
+  const tried = { ...DEFAULTS, tempo: 0.5, tempoOver: 1.3 };
+  expect(stepTime(tried, 1.3)).toBe(0.5);
+  expect(stepTime(tried, 0.9)).toBe(0.9);
+  expect(stepTime(parse(JSON.stringify(tried)), 1.3)).toBe(0.5); // kept over a restart
+  expect(stepTime(parse('{"tempo":0.5}'), 1.3)).toBe(1.3); // saved before it followed Motion
 });
