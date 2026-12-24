@@ -44,3 +44,6 @@ No robot is needed: connect to **Demo**, or use Sim.
 - Nothing here has run on the real robot or a real serial port.
 - Balance runs in Sim and in `firmware/argos_robot`, which is watch only and tested in simulation only.
 - Sim's body size and link masses are assumed until the STEP export and a weighed robot replace them.
+
+## License
+[MIT](LICENSE)
