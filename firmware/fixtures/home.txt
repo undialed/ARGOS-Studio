@@ -1,0 +1,15 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 idle 0 0 0 0 0 0 1 1 0 nan -1.5101 0 0 nan 1 1 none 2 1 0 nan -1.044 0 0 nan 1 1 none
+> 9 B
+< OK 9
+< EV 9 done holding stand
+< T 6040 standing 1 1 9 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 24 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 24 1 1 none
+> 10 R
+< OK 10
+< EV 10 confirmed 1
+< EV 10 confirmed 2
+< EV 10 done resting on support
+< T 9040 idle 1 0 10 0 0 0 1 1 0 nan -1.5101 0 0 24 1 1 confirmed 2 1 0 nan -1.044 0 0 24 1 1 confirmed

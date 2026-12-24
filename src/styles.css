@@ -1,0 +1,120 @@
+/* ARGOS Studio design tokens. Palette is our own, inspired by Teenage Engineering and by the robot:
+   white printed joints, bright orange capstan cable. */
+:root {
+  --canvas: #ffffff;
+  --paper: #f5f5f3;
+  --paper-2: #ececE8;
+  --rule: #e4e4e0;
+  --rule-strong: #cfcfca;
+  --ink: #141414;
+  --graphite: #6e6e6a;
+  --graphite-2: #9a9a95;
+  --capstan: #ff5a1f;         /* the accent: active, primary, "you" */
+  --capstan-ink: #c2410c;     /* orange text on white (the fill fails contrast as small text) */
+  --capstan-wash: #fff1ea;
+  --signal: #2e5bff;          /* selection, commanded / ghost */
+  --caution: #f2b800;
+  --fault: #c8102e;           /* always paired with a hatch + icon, never colour alone */
+  --fault-wash: #fdecef;
+
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --r-1: 4px;
+  --r-2: 8px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+input, button, select { font: inherit; color: inherit; }
+
+/* Small uppercase mono labels, like the printing on a TE device */
+.label {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* Buttons: press feedback on pointer-down, no transition: all */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background: var(--canvas);
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: default;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { color: var(--graphite-2); border-color: var(--rule); }
+.btn.primary { background: var(--capstan); border-color: var(--capstan); color: #fff; }
+.btn.ghost { border-color: transparent; background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) { border-color: var(--ink); }
+  .btn.primary:hover:not(:disabled) { background: #ff6a33; border-color: #ff6a33; }
+  .btn.ghost:hover:not(:disabled) { background: var(--paper); border-color: transparent; }
+}
+.btn:focus-visible, .seg button:focus-visible, .field input:focus-visible {
+  outline: 2px solid var(--signal); outline-offset: 1px;
+}
+
+/* Segmented toggle */
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--r-1); overflow: hidden; }
+.seg button {
+  height: 26px; padding: 0 10px; border: 0; background: var(--canvas);
+  font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.seg button + button { border-left: 1px solid var(--rule-strong); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* Numeric field */
+.field { display: grid; gap: 4px; }
+.field input {
+  height: 28px; width: 100%; padding: 0 8px;
+  border: 1px solid var(--rule-strong); border-radius: var(--r-1); background: var(--canvas);
+  font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 12px;
+  user-select: text; -webkit-user-select: text;
+}
+.field input:disabled { color: var(--graphite-2); background: var(--paper); }
+
+/* Status chips */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px;
+  border-radius: 11px; border: 1px solid var(--rule-strong);
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.chip .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--graphite-2); }
+.chip.ok .dot { background: var(--ink); }
+.chip.fault { color: var(--fault); border-color: var(--fault);
+  background: repeating-linear-gradient(135deg, var(--fault-wash) 0 4px, #fff 4px 8px); }
+.chip.fault .dot { background: var(--fault); }
+.chip.caution { border-color: var(--caution); background: #fffaeb; }
+.chip.caution .dot { background: var(--caution); }
+
+/* Tooltip-ish hint text */
+.hint { color: var(--graphite); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled) { transform: none; }
+}
+.btn.primary:disabled { background: var(--paper); border-color: var(--rule); color: var(--graphite-2); }

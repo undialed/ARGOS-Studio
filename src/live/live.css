@@ -1,0 +1,108 @@
+.live {
+  display: grid;
+}
+.live-view {
+  position: absolute;
+  inset: 0 296px 0 0;
+}
+.live-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 280px;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: var(--lift);
+}
+.live-panel section {
+  padding: 20px 16px;
+}
+.live-panel section + section {
+  border-top: 1px solid var(--rule);
+}
+.live-panel h2 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+.live-state {
+  color: var(--graphite);
+  font-size: 13px;
+}
+.live-actions,
+.home-check > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.home-check .btn {
+  flex: 1;
+  justify-content: center;
+}
+.home-check {
+  margin-top: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.home-check span {
+  color: var(--graphite);
+}
+.home-check > div {
+  margin-top: 4px;
+}
+.live-table {
+  display: grid;
+  grid-template-columns: 1fr 72px 72px;
+  row-gap: 16px;
+  align-items: center;
+  font-size: 13px;
+  text-align: right;
+}
+.live-table > div {
+  display: contents;
+}
+.live-table > div > span:first-child {
+  text-align: left;
+}
+.live-table small {
+  display: block;
+  font-size: 12px;
+  color: var(--graphite);
+  line-height: 16px;
+}
+.live-table .num {
+  font: 13px var(--f-mono);
+}
+.live-help,
+.live-caption {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--lift);
+}
+.live-caption {
+  bottom: auto;
+  top: 16px;
+  padding: 8px 12px;
+  gap: 8px;
+  font-size: 13px;
+}
+.live-key {
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--capstan);
+}
+.live-key.ghost {
+  background: #a4a49e;
+}

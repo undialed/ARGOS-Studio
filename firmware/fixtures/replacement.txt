@@ -1,0 +1,22 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 standing 1 1 0 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 nan 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 nan 1 1 none
+> 51 C
+< OK 51
+< T 2280 walk 1 0 51 1 0 0 1 8 0 -1.2765806 -1.2765806 0 0 24 1 1 none 2 8 0 -0.78740424 -0.78740424 0 0 24 1 1 none
+> 52 HELLO
+< EV 51 stop easing to stand
+< OK 52 HELLO 2 2 1 2
+< EV 0 link heartbeat lost
+< EV 51 done holding stand
+< T 4880 standing 1 1 51 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 24 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 24 1 1 none
+> 53 S
+< ERR 53 send HELLO first
+> 54 HELLO
+< OK 54 HELLO 2 2 1 2
+> 55 S
+< ERR 55 send HB first
+> 56 HB
+< OK 56

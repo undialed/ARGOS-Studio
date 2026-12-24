@@ -1,0 +1,44 @@
+/* Shares the panel, caption and legend with Live. */
+@import "../live/live.css";
+.tune { display: grid; }
+.tune-dots { position: absolute; inset: 0; }
+.tune-main { position: absolute; inset: 0 296px 0 0; display: flex; flex-direction: column; }
+.tune-plot { flex: 1; min-height: 0; overflow: hidden; }
+.tune-plot svg { display: block; }
+.tune-plot text { font: 12px var(--f-mono); fill: var(--graphite); }
+.tune-plot .tune-read { fill: var(--ink); }
+.tune-key-cmd { background: var(--ink); }
+.tune-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 12px; background: #fff; box-shadow: var(--lift); white-space: nowrap; }
+.tune-stats { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 8px 16px 16px; border-radius: 16px; background: #fff; box-shadow: var(--lift); }
+/* Plain inline text: Safari keeps old grid column widths when a value changes, and the two texts overlap. */
+.tune-stat { display: block; white-space: nowrap; padding: 12px 16px; }
+.tune-stat > span { display: block; color: var(--graphite); font-size: 13px; }
+.tune-stat strong { font-size: 18px; line-height: 26px; font-weight: 500; white-space: nowrap; }
+.tune-stat small { margin-left: 8px; color: var(--graphite); font-size: 12px; white-space: nowrap; }
+
+.tune-panel { display: flex; flex-direction: column; }
+.tune-panel section { padding: 16px; }
+.tune-gains { display: grid; gap: 12px; margin-top: 16px; }
+.tune-gains > div { display: grid; grid-template-columns: auto 1fr 76px; column-gap: 8px; row-gap: 4px; align-items: center; }
+.tune-gains small { color: var(--graphite); font-size: 12px; text-align: right; }
+.tune-gains .field-in input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; text-align: right; font-size: 13px; }
+.tune-gains input[type="range"] { grid-column: 1 / -1; }
+.tune-actions, .tune-step { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tune-step { margin-top: 0; }
+.tune-actions > [role="status"] { color: var(--graphite); font-size: 13px; }
+.tune-step .tip-wrap:first-child { flex: 1; min-width: 0; }
+.tune-step .field-in { width: 100%; }
+.tune-step .field-in input { flex: 1; width: 0; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font-size: 13px; }
+.tune-base { display: grid; gap: 12px; margin-top: 20px; }
+.tune-base > div { display: flex; align-items: center; gap: 8px; }
+.tune-base strong { font-weight: 500; }
+.tune-note { display: flex; gap: 6px; margin: 12px 0 0; font-size: 13px; line-height: 18px; color: var(--graphite); overflow-wrap: anywhere; }
+.tune-note svg { flex: none; }
+.tune-note[data-bad="true"] { color: var(--fault); }
+.tune-runs { list-style: none; margin: 12px -8px -8px; padding: 0; display: grid; gap: 2px; }
+.tune-runs li { display: flex; align-items: center; border-radius: 10px; }
+.tune-runs li[data-on="true"] { background: var(--paper); }
+.tune-run { flex: 1; min-width: 0; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 13px; line-height: 18px; }
+.tune-run small { display: block; font-size: 12px; line-height: 16px; color: var(--graphite); }
+.tune-run:focus-visible { outline: 2px solid var(--signal); outline-offset: -1px; }
+.tune-runs .btn[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); }

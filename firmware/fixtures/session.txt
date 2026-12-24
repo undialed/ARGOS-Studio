@@ -1,0 +1,18 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 idle 0 0 0 0 0 0 1 1 0 nan -1.5101 0 0 nan 1 1 none 2 1 0 nan -1.044 0 0 nan 1 1 none
+> 3 S
+< ERR 3 home the leg first
+> 4 L
+< OK 4
+< T 140 home 0 0 4 0 0 0 1 1 0 nan -1.5101 0 0 24 1 1 none 2 8 0 -1.044 -1.044 0 0 24 1 1 none
+> !
+< EV 4 release operator release
+< OK 0
+< EV 4 confirmed 1
+< EV 4 confirmed 2
+< T 180 idle 0 0 4 0 0 0 1 1 0 nan -1.5101 0 0 24 1 1 confirmed 2 1 0 nan -1.044 0 0 24 1 1 confirmed
+> 5 HB
+< ERR 5 send HELLO first

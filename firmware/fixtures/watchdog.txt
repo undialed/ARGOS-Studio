@@ -1,0 +1,12 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 idle 0 0 0 0 0 0 1 1 0 nan -1.5101 0 0 nan 1 1 none 2 1 0 nan -1.044 0 0 nan 1 1 none
+> 4 L
+< OK 4
+< EV 4 abort heartbeat lost
+< EV 0 link heartbeat lost
+< T 1140 holding 0 0 4 0 0 0 1 8 0 -1.2621328 -1.2621328 0 0 24 1 1 none 2 8 0 -1.044 -1.044 0 0 24 1 1 none
+> 5 s
+< ERR 5 send HELLO first

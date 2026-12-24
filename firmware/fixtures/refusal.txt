@@ -1,0 +1,23 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 standing 1 1 0 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 nan 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 nan 1 1 none
+> 31 BEGIN 3 1000 0
+< OK 31
+> 32 P 0 0 0
+< OK 32
+> 33 P 1 nan 0
+< ERR 33 need finite decimal coordinates
+> 34 COMMIT
+< ERR 34 incomplete path
+< T 60 standing 1 1 0 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 nan 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 nan 1 1 none
+> 35 P 1 10 10
+< OK 35
+> 36 P 2 0 0
+< OK 36
+> 37 COMMIT
+< ERR 37 path checksum mismatch
+< T 100 standing 1 1 0 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 nan 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 nan 1 1 none
+> 38 START
+< ERR 38 commit a valid path first

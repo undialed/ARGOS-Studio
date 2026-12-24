@@ -1,0 +1,63 @@
+/* The workbench look: same palette, new shapes. Scoped to .look while screens move over one by one.
+   White surfaces on paper, one orange cable for what is live or selected, Geist, 12 px and up. */
+:root { --lift: 0 0 0 1px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(20, 20, 20, 0.05); }
+.look {
+  --f-ui: "Geist Variable", -apple-system, system-ui, sans-serif;
+  --f-mono: "Geist Mono Variable", ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--f-ui); font-size: 14px; line-height: 20px;
+}
+.look .label { font-family: var(--f-ui); font-size: 13px; line-height: 16px; letter-spacing: 0; text-transform: none; color: var(--graphite); }
+.look.tip { font-size: 13px; line-height: 18px; }
+.look.tip .label { color: #b9b9b4; margin-bottom: 4px; }
+.look.tip dd { font-family: var(--f-ui); font-size: 13px; }
+.look kbd {
+  display: inline-block; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; text-align: center;
+  background: var(--paper); color: var(--graphite); font: 400 12px/20px var(--f-ui);
+}
+
+.look .btn {
+  height: 36px; padding: 0 12px; gap: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: var(--lift);
+  font-family: var(--f-ui); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  transition: transform 120ms var(--ease), background-color 150ms ease, color 150ms ease;
+}
+.look .btn.ghost { background: transparent; box-shadow: none; color: var(--graphite); }
+.look .btn.ghost[aria-expanded="true"] { background: var(--paper-2); color: var(--ink); }
+.look .btn.icon { width: 36px; padding: 0; justify-content: center; }
+.look .btn:disabled { color: #b4b4ae; }
+.look .btn.primary { background: var(--ink); color: #fff; }
+.look .btn.primary:disabled { background: var(--paper-2); color: #85857f; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .look .btn.primary:hover:not(:disabled) { background: #333; }
+  .look .btn.ghost:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
+}
+
+.look .seg { padding: 4px; gap: 4px; border: 0; border-radius: 10px; background: var(--paper); overflow: visible; }
+.look .seg button {
+  height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--graphite);
+  font-family: var(--f-ui); font-size: 13px; letter-spacing: 0; text-transform: none;
+}
+.look .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--lift); }
+.look .seg.wide { display: flex; }
+.look .seg.wide button { flex: 1; }
+
+.look .field { gap: 6px; }
+.look .field-in { display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: var(--paper); }
+.look .field-in:focus-within { outline: 2px solid var(--signal); outline-offset: -1px; background: #fff; }
+.look .field .field-in input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; font-size: 13px; }
+.look .field-u { color: var(--graphite); font-size: 13px; }
+
+.look input[type="range"] {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 20px; padding: 0; border: 0; margin: 0; background: transparent;
+}
+.look input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--v), var(--rule-strong) var(--v));
+}
+.look input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 9px; background: #fff; border: 2px solid var(--ink);
+}
+.look input[type="range"]:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 6px; }
+
+.look .more-btn { font-size: 13px; gap: 8px; min-height: 28px; }
+.look .more-body { padding-top: 8px; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .look .btn:active:not(:disabled) { transform: none; } }

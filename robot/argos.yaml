@@ -1,0 +1,81 @@
+# ARGOS robot description: the one source of truth for ARGOS Studio.
+# Values copied 2026-12-21 from bringup/leg_bench/leg_model.h and leg_bench.ino (front-left leg, bench).
+# `npm run codegen` writes src/robot/params.gen.ts and generated/argos_params.h from this file;
+# `npm test` checks the generated values still match leg_model.h / leg_bench.ino.
+#
+# Leg frame (side view of one shoulder): hip axis at the origin, y up, +x toward the ROBOT'S REAR.
+# Lengths in metres, angles in degrees.
+
+leg:
+  thigh: 0.1398          # L1, hip -> knee
+  shin: 0.1800           # L2, knee -> foot contact
+  crank: 0.0902          # CR, knee drive crank on the hip axis
+  back_arm: 0.1000       # BA, shin back arm (knee -> rod pin)
+  pushrod: 0.1200        # PR
+  back_arm_offset_deg: -154.9   # OFF, back arm angle from the shin
+  # Crank angle past the thigh. At 145.2 (302 mm of leg length) the knee, rod pin and crank pin line up:
+  # the dead point, where no motor torque holds the leg up. 140 is about 290 mm; stand is 122.7.
+  # The 5 degrees left over cover the angle fit (1.4) and most of the 0.12 turn tracking tolerance.
+  open_angle_max_deg: 140.0
+
+# Motor turns -> joint angle (homed frame). Fitted 2026-12-03 to hand-placed poses (JOINT_LIMITS.md).
+joints:
+  hip:
+    node: 1
+    deg_per_turn: 45.12  # thigh = zero_deg + deg_per_turn * hip_turns
+    zero_deg: 10.27
+    soft_limits: [-2.58, -0.05]   # motor turns, + stop = 0
+    stops: [-2.63, 0]             # measured, JOINT_LIMITS.md
+  knee:
+    node: 2
+    deg_per_turn: 45.65  # crank = zero_deg + deg_per_turn * knee_turns
+    zero_deg: 111.00
+    soft_limits: [-2.40, -0.05]
+    stops: [null, 0]              # the open side has no stop
+
+stand:
+  foot: [-0.0168, -0.2595]   # STAND_X, STAND_Y (m); hip -1.393, knee -0.896 turns
+
+# Path checks, mirroring checkStep() in leg_bench.ino.
+gait_limits:
+  vel_limit: 15.0          # V_VEL_LIM, motor turns/s given to the S1 during V/W/G/C
+  vel_safety: 1.4          # plan refused if vel_safety * peak > vel_margin * vel_limit
+  vel_margin: 0.9
+  check_dt: 0.002          # s between check samples
+  step_time: [0.4, 5.0]    # G_T_MIN .. G_T_MAX, s per step
+  stance: [0.40, 0.80]     # stance fraction
+  step_length_max: 0.120   # G_LEN_MAX (m)
+  step_height_max: 0.060   # G_HEIGHT_MAX (m)
+
+# Starting gait: the sketch's 'C' default (60 mm long, 40 mm high, 1.0 s, 60 % stance).
+default_gait:
+  length: 0.060
+  height: 0.040
+  step_time: 1.0
+  stance: 0.60
+
+# Full robot, for the simulator only. No CAD or scale reading yet, so most of this is ASSUMED.
+# Measure the real robot and replace the values; the app also lets you change the first three.
+sim:
+  mass: 11.0               # kg, whole robot. Design value in LEG OPTIM/leg_sweep.py (--mass), not weighed
+  hip_length: 0.34         # m, front hip axis to rear hip axis. ASSUMED
+  hip_width: 0.23          # m, left leg to right leg. ASSUMED
+  thigh_mass: 0.14         # kg, 1.0 kg/m x thigh, the proxy in leg_sweep.py (--rho-thigh)
+  shin_mass: 0.14          # kg, 0.5 kg/m x (shin + back arm), --rho-shin
+  foot_mass: 0.03          # kg, --m-foot
+  crank_mass: 0.05         # kg, ASSUMED
+  rod_mass: 0.03           # kg, ASSUMED
+  foot_radius: 0.011       # m, ASSUMED
+  rotor_inertia: 0.0001    # kg m2 at the motor, EaglePower 8308. ASSUMED
+  joint_damping: 0.05      # Nm s/rad, cable and bearing drag. ASSUMED
+  abduction_range_deg: 30  # ASSUMED, not brought up yet. Same drive and gains as the other joints
+  peak_torque: 20.0        # Nm at the drum, DESIGN REVIEW (about 40 A)
+  usable_torque: 16.0      # Nm at the drum, DESIGN REVIEW, 20 less 20 % margin
+  imu_delay: 0.010         # s, from motion to the Teensy using it (BNO085 over I2C). ASSUMED, measure it
+  # Saved on both S1s since 2026-12-04: (turn/s)/turn, Nm/(turn/s), Nm/turn
+  drive_gains: { pos: 20.0, vel: 0.25, vel_int: 0.5 }
+
+# Known gaps the model does not capture (shown in the UI).
+known_gaps:
+  - "Knee stalls ~0.7 motor turns short of its stop when the thigh is low. The dead point may be why (not confirmed). Reach near low-thigh poses is optimistic."
+  - "Knee has no hard stop on its open side: software limits are the only protection."

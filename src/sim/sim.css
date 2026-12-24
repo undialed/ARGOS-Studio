@@ -1,0 +1,35 @@
+/* Shares the panel and floating controls with Live. */
+@import "../live/live.css";
+.sim { display: grid; }
+.sim-main { position: absolute; inset: 0 296px 0 0; display: flex; flex-direction: column; }
+.sim-view { position: relative; flex: 1; min-height: 0; }
+.sim-stats { position: relative; flex: none; margin: 0 8px 16px 16px; border-radius: 16px; background: #fff; box-shadow: var(--lift); }
+.sim-stats > div:first-child { display: grid; grid-template-columns: repeat(5, 1fr); }
+/* Plain inline text: Safari keeps old grid column widths when a value changes, and the two texts overlap. */
+.sim-stat { display: block; white-space: nowrap; padding: 12px 0 8px 16px; }
+.sim-stat > span { display: block; color: var(--graphite); font-size: 13px; }
+.sim-stat strong { font-size: 18px; line-height: 26px; font-weight: 500; white-space: nowrap; }
+.sim-stat small { margin-left: 6px; color: var(--graphite); font-size: 12px; white-space: nowrap; }
+.sim-trace { position: relative; height: 48px; margin: 0 16px 12px; }
+.sim-trace svg { display: block; width: calc(100% - 32px); height: 100%; border-bottom: 1px solid var(--rule-strong); }
+.sim-trace small { position: absolute; right: 0; top: 0; font-size: 12px; color: var(--graphite); }
+.sim .live-caption { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sim .sim-transport { bottom: 156px; }
+.sim-transport .btn[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); }
+.sim-problems { position: absolute; top: 60px; left: 16px; display: grid; gap: 6px; justify-items: start; font-size: 13px; }
+.sim-problems span { display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 12px; color: var(--fault);
+  background: var(--fault-wash) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 8L8 0' stroke='%23c8102e' opacity='.1'/%3E%3C/svg%3E"); }
+.sim-problems svg, .sim-note svg { flex: none; }
+.sim-panel section { padding: 12px 16px; display: grid; gap: 6px; }
+.sim-panel section:first-child { padding-top: 16px; }
+.sim-slide { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: 13px; line-height: 18px; }
+.sim-slide .num { font-size: 13px; }
+.sim-slide input { grid-column: 1 / -1; }
+.sim-head { display: flex; align-items: center; gap: 6px; }
+.sim-head strong { font-weight: 500; }
+.sim-head .seg { margin-left: auto; }
+.sim-head .seg button { padding: 0 10px; }
+.sim-push { display: grid; gap: 4px; }
+.sim-push > div:last-child { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 4px; }
+.sim-push .btn.icon { width: 100%; }
+.sim-note { display: flex; gap: 6px; margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--fault); }

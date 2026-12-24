@@ -1,0 +1,16 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 standing 1 1 0 0 0 0 1 8 0 -1.3928599 -1.3928599 0 0 nan 1 1 none 2 8 0 -0.89624351 -0.89624351 0 0 nan 1 1 none
+> 61 i
+< EV 0 release operator release
+< OK 61
+< EV 0 confirmed 1
+< T 60 idle 1 0 0 0 0 0 1 1 0 nan -1.3928599 0 0 nan 1 1 confirmed 2 8 0 nan -0.89624351 0 0 nan 1 1 pending
+< EV 0 disarm_failed 2 IDLE unconfirmed, still retrying
+< T 740 idle 1 0 0 0 0 0 1 1 0 nan -1.3928599 0 nan nan 1 1 confirmed 2 8 0 nan -0.89624351 0 nan nan 1 1 failed
+> 62 s
+< OK 62 STATUS idle 1 1 1
+< EV 0 confirmed 2
+< T 780 idle 1 0 0 0 0 0 1 1 0 nan -1.3928599 0 0 24 1 1 confirmed 2 1 0 nan -0.89624351 0 0 24 1 1 confirmed

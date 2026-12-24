@@ -1,0 +1,21 @@
+.cube { position: absolute; top: 12px; right: 12px; width: 144px; }
+.cube svg { display: block; overflow: visible; touch-action: none; }
+.cube [role="button"] { cursor: pointer; outline: none; }
+.cube path { stroke-linejoin: round; transition: fill 120ms ease; }
+.cube-face path { fill: #fff; stroke: #b9b9b3; stroke-width: 1; }
+.cube-edge path { fill: #dcdcd7; stroke: #b9b9b3; stroke-width: 1; }
+.cube-corner path { fill: #a4a49e; stroke: #b9b9b3; stroke-width: 1; }
+.cube-face text { font: 500 13px var(--f-ui); fill: var(--ink); text-anchor: middle; pointer-events: none; }
+.cube-arrow path { fill: var(--graphite-2); }
+.cube-arrow rect { fill: transparent; }
+.cube-arrow .cube-arc { fill: none; stroke: var(--graphite-2); stroke-width: 4; transition: stroke 120ms ease; }
+.cube-arrow .cube-hit { fill: none; stroke: transparent; stroke-width: 18; }
+.cube [role="button"]:focus-visible path:not(.cube-hit) { stroke: var(--signal); stroke-width: 2; }
+.cube .cube-arrow:focus-visible .cube-arc { stroke-width: 4; }
+.cube .tip-wrap { position: absolute; right: 0; bottom: -4px; }
+.look .cube .btn.icon { width: 28px; height: 28px; border-radius: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .cube-face:hover path, .cube-edge:hover path, .cube-corner:hover path { fill: var(--capstan); }
+  .cube-arrow:hover path:not(.cube-arc, .cube-hit) { fill: var(--ink); }
+  .cube-arrow:hover .cube-arc { stroke: var(--ink); }
+}

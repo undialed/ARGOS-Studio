@@ -1,0 +1,19 @@
+> 1 HELLO
+< OK 1 HELLO 2 2 1 2
+> 2 HB
+< OK 2
+< T 40 idle 0 0 0 0 0 0 1 1 0 nan -1.5101 0 0 nan 1 1 none 2 1 0 nan -1.044 0 0 nan 1 1 none
+> 5 H
+< OK 5
+< EV 5 confirmed 1
+< EV 5 done joint homed
+< T 8040 idle 0 0 5 0 0 0 1 1 0 nan -0.050000001 0 0 24 1 1 confirmed 2 1 0 nan -1.044 0 0 24 1 1 none
+> 6 K
+< OK 6
+< EV 6 confirmed 2
+< EV 6 done joint homed
+< T 16040 idle 0 0 6 0 0 0 1 1 0 nan -0.050000001 0 0 24 1 1 confirmed 2 1 0 nan -0.050000001 0 0 24 1 1 confirmed
+> 7 s
+< OK 7 STATUS idle 0 1 1
+> 8 S
+< ERR 8 home the leg first

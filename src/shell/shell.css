@@ -1,0 +1,69 @@
+/* Window frame. The sidebar runs full height; STOP owns the top right corner on every screen. */
+.shell {
+  height: 100%; position: relative; background: var(--paper);
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas: "rail sb" "rail work";
+}
+
+/* ---------- sidebar ---------- */
+.rail { grid-area: rail; padding: 0 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
+.rail-top { height: 40px; flex: none; align-self: stretch; margin: 0 -16px; } /* window buttons sit here; drag to move */
+.brand { display: flex; align-items: center; height: 40px; margin-bottom: 16px; }
+.rail-btn {
+  display: grid; place-items: center; width: 44px; height: 40px; padding: 0; flex: none;
+  border: 0; border-radius: 10px; background: transparent; color: var(--graphite);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.rail-btn[aria-current] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--lift); }
+.rail-btn[aria-current] svg { color: var(--capstan); }
+.rail-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .rail-btn:hover:not([aria-current]) { background: var(--paper-2); color: var(--ink); } }
+
+/* ---------- header ---------- */
+.sb { grid-area: sb; display: flex; align-items: center; padding: 0 72px 0 4px; }
+.sb h1 { margin: 0; font-size: 16px; font-weight: 500; pointer-events: none; }
+.stop-slot { position: absolute; top: 10px; right: 12px; z-index: 40; }
+.stop {
+  display: inline-flex; align-items: center; justify-content: center; height: 36px; width: 44px;
+  border: 0; border-radius: 10px; background: var(--fault); color: #fff;
+}
+.stop:disabled { background: #f3dade; color: #9c4452; }
+
+/* ---------- workspace area ---------- */
+.work { grid-area: work; min-width: 0; min-height: 0; display: grid; padding: 0 12px 12px 0; }
+.work[data-full="true"] { grid-row: 1 / -1; }
+.work > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+.stage { position: relative; overflow: hidden; border-radius: 16px; background: var(--paper-2); box-shadow: var(--lift); }
+.soon {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 16px; border-radius: 12px; background: #fff; box-shadow: var(--lift); font-size: 14px;
+}
+
+.connection { position: relative; margin-top: auto; display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 18px; z-index: 35; }
+.look .connection .btn { position: relative; width: 44px; }
+.link-v { color: var(--graphite); font-size: 12px; white-space: nowrap; }
+.link-dot { position: absolute; top: 5px; right: 7px; width: 9px; height: 9px; border-radius: 5px; background: #fff; border: 2px solid var(--graphite); }
+.link-dot[data-on=true] { background: var(--capstan); border-color: #fff; }
+.alerts { position: fixed; top: 10px; left: calc(50% + 38px); transform: translateX(-50%); width: max-content; max-width: 360px; display: grid; gap: 4px; }
+.port-pop { position: absolute; bottom: 0; left: calc(100% + 8px); min-width: 196px; width: max-content; max-width: 360px; max-height: 320px; overflow: auto; padding: 4px; background: white; border-radius: 12px; box-shadow: var(--lift), 0 8px 24px #0001; }
+.port-pop div { padding: 8px 12px; color: var(--graphite); overflow-wrap: anywhere; }
+.port-pop button, .port-pop .tip-wrap { display: block; width: 100%; }
+.port-pop button { background: transparent; text-align: left; padding: 8px 12px; border-radius: 8px; border: none; }
+.port-pop button:hover { background: var(--paper); }
+.disarms { display: flex; justify-content: center; gap: 16px; padding: 9px 16px; border-radius: 12px; background: white; box-shadow: var(--lift); white-space: nowrap; }
+.disarms div { color: var(--graphite); }
+.disarms strong { font-weight: 500; }
+.link-fault { position: relative; color: var(--fault); border-radius: 12px; padding: 8px; background: var(--fault-wash) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 8L8 0' stroke='%23c8102e' opacity='.1'/%3E%3C/svg%3E"); }
+.link-fault span { display: block; overflow-wrap: anywhere; }
+.link-fault svg { flex: none; }
+.link-fault:has(button) { padding-right: 26px; }
+.link-fault { display: flex; align-items: flex-start; gap: 6px; }
+.link-fault:has(strong) { display: block; }
+.link-fault button { position: absolute; top: 4px; right: 4px; border: 0; color: inherit; background: transparent; padding: 4px; }
+
+.link-problems { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
+.link-problems:empty { display: none; }
+.link-problems > .link-fault { flex: none; box-shadow: inset 0 0 0 1px var(--fault); }
+
