@@ -1,5 +1,5 @@
 /* A type poster: one tall mono face, white paper, hairlines, orange. --seq-orange is dark enough to read small. */
-.seq-panel { --seq-orange: #d93600; position: relative; z-index: 1; flex: none; height: clamp(256px, 40%, 380px); margin: -4px 8px 16px 16px; display: flex; flex-direction: column; container: seq / inline-size; background: #fff; border-radius: 16px; box-shadow: var(--lift); overflow: hidden; }
+.seq-panel { --seq-orange: #d93600; position: relative; z-index: 1; flex: none; height: clamp(240px, 36%, 380px); margin: 0 8px 16px 16px; display: flex; flex-direction: column; container: seq / inline-size; background: #fff; border-radius: 16px; box-shadow: var(--lift); overflow: hidden; }
 .seq-panel header { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 16px; }
 .seq-panel header strong { margin-right: 8px; font-size: 16px; font-weight: 500; }
 .seq-examples { flex: 1; display: flex; gap: 2px; }
@@ -34,8 +34,10 @@
 .seq-out { flex: none; max-height: 48px; overflow: auto; margin: 8px 16px 0; padding: 6px 8px; border-radius: 8px; background: var(--paper); font: 12px/18px var(--f-ui); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .seq-wait { animation: seq-turn 1s linear infinite; }
 @keyframes seq-turn { to { transform: rotate(1turn); } }
-/* A narrow window: the MuJoCo button keeps its icon, its name moves to the tip. */
-@container seq (max-width: 740px) { .seq-play .btn .seq-name { display: none; } .seq-play { gap: 4px; margin-left: 4px; } }
+/* Rises from the edge it sits on. The picture above it glides along (RobotView). */
+.seq-panel { transition: opacity 180ms ease-out, transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .seq-panel { opacity: 0; transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .seq-panel { transition: opacity 180ms ease-out; } @starting-style { .seq-panel { transform: none; } } }
 /* Over a low view: a smaller cube. */
 @container (max-height: 340px) { .cube { transform: scale(0.7); transform-origin: top right; } }
 @media (prefers-reduced-motion: reduce) { .seq-wait { animation-duration: 4s; } }

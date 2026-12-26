@@ -1,6 +1,6 @@
 // View cube: click a face, edge or corner to look from there, drag it to orbit, arrows turn the view.
 import { memo, useRef } from "react";
-import { House } from "lucide-react";
+import { House } from "../ui/icons";
 import { TipWrap } from "../ui/Tip";
 import { dot, facets, V3 } from "./cube";
 import { axes, roll, step, toward, View } from "./orbit";

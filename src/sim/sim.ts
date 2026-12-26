@@ -189,7 +189,11 @@ export class Sim {
   push(newton: number, angle: number) {
     const [x, , z] = this.heading();
     const f = -Math.cos(angle), s = Math.sin(angle); // in the body's own level frame
-    this.force = [newton * (f * x - s * z), 0, newton * (f * z + s * x)];
+    this.shove(newton, [f * x - s * z, f * z + s * x]);
+  }
+  /** The same push along a level direction of the world, app frame x and z. */
+  shove(newton: number, [x, z]: readonly [number, number]) {
+    this.force = [newton * x, 0, newton * z];
     this.until = this.data.time + PUSH;
   }
   /** Body rear axis, level, app frame. */

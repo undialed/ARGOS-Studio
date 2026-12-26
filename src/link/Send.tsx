@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { GaitPath } from "../gait/path";
-import { RefreshCw, Send as SendIcon } from "lucide-react";
+import { RefreshCw, Send as SendIcon } from "../ui/icons";
 import { IconBtn } from "../ui/Tip";
 import { prepare } from "./path";
 import { link, useLink } from "./store";

@@ -1,5 +1,7 @@
+import { Range } from "../ui/Range";
+import { Roll } from "../ui/Roll";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Flame, Info, ListVideo, Move3d, Pause, Play, RotateCcw, TriangleAlert, Turtle } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Flame, Info, ListVideo, Move3d, Pause, Play, RotateCcw, TriangleAlert, Turtle } from "../ui/icons";
 import load, { MainModule } from "@mujoco/mujoco";
 import wasm from "@mujoco/mujoco/mujoco.wasm?url";
 import { checkPath } from "../gait/check";
@@ -32,9 +34,8 @@ function Slide({ name, tip, range, value, set, show = String }: {
   return (
     <div className="sim-slide">
       {tip ? <TipWrap tip={tip}>{label}</TipWrap> : label}
-      <span className="num">{show(value)}</span>
-      <input type="range" aria-label={name} aria-valuetext={show(value)} min={lo} max={hi} step={step} value={value}
-        style={{ "--v": `${Math.min(100, (100 * (value - lo)) / (hi - lo))}%` } as React.CSSProperties} onChange={(e) => set(+e.target.value)} />
+      <span className="num"><Roll>{show(value)}</Roll></span>
+      <Range aria-label={name} aria-valuetext={show(value)} min={lo} max={hi} step={step} value={value} onChange={(e) => set(+e.target.value)} />
     </div>
   );
 }
@@ -64,7 +65,7 @@ export function SimView({ gait }: { gait: GaitPath }) {
   const mine = useMemo(() => ({ ...gait, stepTime: stepTime(s, gait.stepTime) }), [gait, s.tempo, s.tempoOver]);
   const check = useMemo(() => checkPath(mine), [mine]);
   const program = useProgram(writing, FIRST, mine, s, setS), [burning, setBurning] = useState("");
-  const live = useRef({ tweaked: null as Move[] | null, s, mine, paused, slow, pushed: null as number | null, reset: false, moves: null as Move[] | null, stop: false });
+  const live = useRef({ tweaked: null as Move[] | null, s, mine, paused, slow, pushed: null as number | { newton: number; way: readonly [number, number] } | null, reset: false, moves: null as Move[] | null, stop: false });
   Object.assign(live.current, { s, mine, paused, slow });
   useEffect(() => save(s), [s]);
   useEffect(() => { if (!program.problem) live.current.tweaked = program.moves; }, [program.moves]);
@@ -116,7 +117,8 @@ export function SimView({ gait }: { gait: GaitPath }) {
         if (robot.world.friction !== c.s.world.friction) robot.friction(c.s.world.friction);
         let push = false;
         if (c.pushed !== null) {
-          robot.push(c.s.push, c.pushed);
+          if (typeof c.pushed === "number") robot.push(c.s.push, c.pushed);
+          else robot.shove(c.pushed.newton, c.pushed.way);
           recovery.push(robot.read().time);
           c.pushed = null;
           push = true;
@@ -170,6 +172,9 @@ export function SimView({ gait }: { gait: GaitPath }) {
   const stop = () => { live.current.stop = true; live.current.moves = null; setEnded(""); };
   const push = (angle: number) => { live.current.pushed = angle; setPaused(false); };
 
+  /** Letting go of the robot pushes it that way. The slider keeps the force, so an arrow can repeat it. */
+  const pull = (newton: number, way: readonly [number, number]) => { set({ push: newton }); live.current.pushed = { newton, way }; setPaused(false); };
+
   const r = shown?.r, move = shown?.move ?? null, walk = move?.kind === "gait" ? move.path : move || s.pattern === "stand" || !check.ok ? null : mine, moving = !!walk;
   const slope = (s.world.slope * Math.PI) / 180;
   const mounts = useMemo(() => hips(s.robot), [s.robot]);
@@ -196,11 +201,11 @@ export function SimView({ gait }: { gait: GaitPath }) {
   const settle = (x?: typeof p) => (!x ? "—" : x.fell ? "Fell" : x.time !== null ? `${x.time.toFixed(1)} s` : x === p && shown?.recovery.waiting ? "…" : "—");
   const stats = [
     ["Lean", r ? `${r.tilt.toFixed(1)}°` : "—", "", "How far the body is from level now. The line shows the last 6 s."],
-    ["Push lean", p ? `${p.peak.toFixed(0)}°` : "—", before ? `${before.peak.toFixed(0)}°` : "", "Furthest lean after the last push. Gray is the push before it."],
-    ["Recovery", settle(p), before ? settle(before) : "", "Time from the push until the body is as calm as before. Gray is the push before it."],
+    p && ["Push lean", `${p.peak.toFixed(0)}°`, before ? `${before.peak.toFixed(0)}°` : "", "Furthest lean after the last push. Gray is the push before it."],
+    p && ["Recovery", settle(p), before ? settle(before) : "", "Time from the push until the body is as calm as before. Gray is the push before it."],
     ["Speed", r ? `${Math.round(shown!.speed * 1000)}` : "—", moving ? `of ${Math.round(asked)} mm/s` : "mm/s", "Forward speed, next to what the gait asks for. Slipping and tipping cost speed."],
     ["Motor", r ? `${(r.load * 100).toFixed(0)} %` : "—", "", `Busiest motor, as a share of the ${s.robot.torque} Nm limit.`],
-  ] as const;
+  ].filter((x) => !!x) as [string, string, string, string][];
   // While a program plays, Step time belongs to its gait: the one playing, or the nearest.
   const list = program.moves, gaitAt = move && writing ? [...list.slice(0, shown!.at + 1).reverse(), ...list.slice(shown!.at + 1)].find((m) => m.kind === "gait") : undefined;
   const burn = () => program.burn().then(setBurning, (e) => setBurning((e as Error).message));
@@ -211,27 +216,27 @@ export function SimView({ gait }: { gait: GaitPath }) {
       <section className="stage">
         <div className="sim-main" data-wide={!controls}>
           <div className="sim-view">
-            {r && <RobotView angles={r.angles as never} poses={r.poses} position={position} quaternion={r.quaternion} mounts={mounts as never} ground={ground} solid />}
+            {r && <RobotView angles={r.angles as never} poses={r.poses} position={position} quaternion={r.quaternion} mounts={mounts as never} ground={ground} solid pull={{ ready: !r.fell, max: RANGE.push[1], release: pull }} />}
             <div className="live-help sim-transport">
               <TipWrap tip={paused ? "Play" : "Pause"}><button className="btn ghost icon" aria-label={paused ? "Play" : "Pause"} disabled={!r || r.fell} onClick={() => setPaused(!paused)}>{paused ? <Play {...icon} /> : <Pause {...icon} />}</button></TipWrap>
               <TipWrap tip="Put it back on its feet"><button className="btn ghost icon" aria-label="Reset" disabled={!r} onClick={reset}><RotateCcw {...icon} /></button></TipWrap>
               <IconBtn name="Sequence" tip={writing ? "Close the window." : "Write moves and play them."} icon={ListVideo} aria-expanded={writing} onClick={() => { if (writing) stop(); setWriting(!writing); }} />
               <IconBtn name="Slow" tip="One fifth of real speed" icon={Turtle} aria-pressed={slow} onClick={() => setSlow(!slow)} />
-              <InfoDot icon={Move3d} label="View controls" tip="Drag to orbit, scroll to zoom. Shift-drag to pan. Click a side, edge or corner of the cube to look from there." />
+              <InfoDot icon={Move3d} label="View controls" tip="Pull the robot by its body to push it. Drag beside it to orbit, scroll to zoom. Shift-drag to pan. Click a side, edge or corner of the cube to look from there." />
               <InfoDot icon={Info} label="About the simulation" tip={<>MuJoCo physics with the real link lengths, four-bar knee and saved drive gains. Mass is the design value, and body size, friction and motor inertia are assumed, so compare settings here rather than trusting exact numbers.</>} />
             </div>
           </div>
-          <div className="sim-stats">
+          <div className="sim-stats" data-strip={writing}>
             <div>
               {stats.map(([name, value, small, tip]) => (
                 <TipWrap key={name} tip={tip}>
-                  <span className="sim-stat"><span>{name}</span><strong className="num">{value}</strong><small className="num">{small}</small></span>
+                  <span className="sim-stat"><span>{name}</span><strong className="num">{name === "Recovery" ? <Roll>{value}</Roll> : value}</strong><small className="num"><Roll>{small}</Roll></small></span>
                 </TipWrap>
               ))}
             </div>
-            <Trace points={shown?.trace ?? []} now={r?.time ?? 0} />
+            {!writing && <Trace points={shown?.trace ?? []} now={r?.time ?? 0} />}
           </div>
-          <div className="live-caption">Simulated{r ? ` · ${r.time.toFixed(1)} s` : error ? "" : " · loading"}</div>
+          <div className="live-caption">Simulated{r ? <> · <span className="num">{r.time.toFixed(1)} s</span></> : error ? "" : " · loading"}</div>
           <div className="sim-problems" role="status">
             {error && <span><TriangleAlert {...icon} />Simulation stopped: {error}</span>}
             {problems.map((x) => <span key={x}><TriangleAlert {...icon} />{x}</span>)}
@@ -276,7 +281,7 @@ export function SimView({ gait }: { gait: GaitPath }) {
           </section>
           <section>
             <div className="sim-push">
-              <Slide name="Push" tip="Force on the body for a tenth of a second." range={RANGE.push} value={s.push} set={(v) => set({ push: v })} show={(v) => `${v} N`} />
+              <Slide name="Push" tip="Force on the body for a tenth of a second. You can also pull the robot itself." range={RANGE.push} value={s.push} set={(v) => set({ push: v })} show={(v) => `${v} N`} />
               <div role="group" aria-label="Push direction">
                 {([["left", Math.PI / 2, ArrowLeft], ["forward", 0, ArrowUp], ["back", Math.PI, ArrowDown], ["right", -Math.PI / 2, ArrowRight]] as const).map(([way, angle, Icon]) => (
                   <TipWrap key={way} tip={`Push ${way}`}><button className="btn icon" aria-label={`Push ${way}`} disabled={!r || r.fell} onClick={() => push(angle)}><Icon {...icon} /></button></TipWrap>
@@ -295,8 +300,8 @@ export function SimView({ gait }: { gait: GaitPath }) {
           </section>
           {writing && (
             <section className="sim-burn">
-              <TipWrap tip={program.changes.length ? <><strong>Writes into the code</strong><br />{program.changes.map((c) => c.words).join(", ")}</> : "Move a slider, then write its number into the code."}>
-                <button type="button" className="btn" disabled={!program.changes.length || !program.fresh || !!program.problem} onClick={burn}><Flame {...icon} />Burn to code</button>
+              <TipWrap tip={program.changes.length ? <><strong>Burn to code</strong><br />{program.changes.map((c) => c.words).join(", ")}</> : <><strong>Burn to code</strong><br />Move a slider, then write its number into the code.</>}>
+                <button type="button" className="btn" aria-label="Burn to code" disabled={!program.changes.length || !program.fresh || !!program.problem} onClick={burn}><Flame {...icon} /></button>
               </TipWrap>
               {burning && <p role="status">{burning}</p>}
             </section>

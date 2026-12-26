@@ -21,6 +21,7 @@ export type Run = {
 export type Outcome = { kind: "kept" | "revert" | "abort"; joint: 1 | 2; detail: string };
 type State = {
   joint: 1 | 2;
+  size: string; // step size as typed, in turns. Kept here so a running test still shows what was sent.
   drafts: [Draft?, Draft?];
   live?: [Set3, Set3];
   outcome?: Outcome;
@@ -55,7 +56,7 @@ function load(): Run[] {
 }
 
 export class Tuner {
-  private state: State = { joint: 1, drafts: [undefined, undefined], runs: load() };
+  private state: State = { joint: 1, size: "0.01", drafts: [undefined, undefined], runs: load() };
   private listeners = new Set<() => void>();
   private open = false;
   private asked = 0;
@@ -89,6 +90,9 @@ export class Tuner {
   pick(joint: 1 | 2) {
     const mine = this.state.runs.filter((r) => r.joint === joint);
     this.set({ joint, selected: mine[0]?.id, compare: mine[1]?.id });
+  }
+  resize(size: string) {
+    this.set({ size });
   }
   select(id: number) {
     const mine = this.state.runs.filter((r) => r.joint === this.state.joint);

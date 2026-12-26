@@ -49,3 +49,11 @@ export function axes({ yaw, pitch, roll }: View): [V3, V3, V3] {
   const blend = (a: number, b: number) => r.map((x, i) => a * x + b * u[i]) as unknown as V3;
   return [blend(cr, sr), blend(-sr, cr), [cp * sy, sp, cp * cy]];
 }
+
+/** Level direction [x, z] of a pull seen on screen: right is the camera's right, up is away from you.
+ *  The roll is taken out first, so a turned picture still pulls the way it looks. */
+export function level(v: View, right: number, up: number): readonly [number, number] {
+  const c = Math.cos(v.roll * D), s = Math.sin(v.roll * D), cy = Math.cos(v.yaw * D), sy = Math.sin(v.yaw * D);
+  const r = right * c - up * s, away = right * s + up * c, n = Math.hypot(r, away) || 1;
+  return [(r * cy - away * sy) / n, (-r * sy - away * cy) / n];
+}

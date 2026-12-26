@@ -171,3 +171,11 @@ it("runs steps that use all twelve fractional digits without a leading zero", as
   await wait(1500);
   expect(tuner.get().runs[0].delta).toBe(+value);
 });
+
+it("keeps the typed step size while the view is closed", async () => {
+  const { tuner } = await ready();
+  tuner.resize("-0.025");
+  tuner.watch(false);
+  tuner.watch(true);
+  expect(tuner.get().size).toBe("-0.025");
+});

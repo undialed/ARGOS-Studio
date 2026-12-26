@@ -1,0 +1,15 @@
+/* Reels sit exactly over the real text: one face, every character 1ch wide. */
+.roll { position: relative; display: inline-block; white-space: pre; }
+.roll-v { position: absolute; inset: 0; display: none; pointer-events: none; }
+.roll[data-rolling] .roll-t { opacity: 0; }
+.roll[data-rolling] .roll-v { display: block; }
+.roll-v i { position: absolute; top: 0; width: 1ch; height: 1lh; font-style: normal; font-weight: inherit; }
+.roll-v i:not([data-c]) { overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.roll-v b { display: block; font-weight: inherit; will-change: transform; }
+.roll-v b::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"; }
+.roll-v i[data-c] b { display: none; }
+.roll-v i[data-c]::before { content: attr(data-c); }
+/* Over a text box. */
+.roll-over { position: absolute; inset: 0 10px; display: flex; align-items: center; visibility: hidden; pointer-events: none; font-size: 13px; }
+.roll-over [data-rolling] .roll-v { visibility: visible; }
+.roll-over:has([data-rolling]) + input { color: transparent; }

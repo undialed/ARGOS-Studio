@@ -13,7 +13,12 @@
 @media (prefers-reduced-motion: reduce) { .sim-panel { transition: opacity 160ms ease-out; } @starting-style { .sim-panel { transform: none; } } }
 .sim-view { position: relative; flex: 1; min-height: 0; container-type: size; }
 .sim-stats { position: relative; flex: none; margin: 0 8px 16px 16px; border-radius: 16px; background: #fff; box-shadow: var(--lift); }
-.sim-stats > div:first-child { display: grid; grid-template-columns: repeat(5, 1fr); }
+.sim-stats > div:first-child { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* While you write code the numbers shrink to one line, so the robot keeps its room. */
+.sim-stats[data-strip="true"] { margin-bottom: 12px; }
+.sim-stats[data-strip="true"] .sim-stat { display: flex; align-items: baseline; gap: 8px; padding: 9px 0 9px 16px; }
+.sim-stats[data-strip="true"] .sim-stat strong { font-size: 14px; }
+.sim-stats[data-strip="true"] .sim-stat small { margin-left: 0; }
 /* Plain inline text: Safari keeps old grid column widths when a value changes, and the two texts overlap. */
 .sim-stat { display: block; white-space: nowrap; padding: 12px 0 8px 16px; }
 .sim-stat > span { display: block; color: var(--graphite); font-size: 13px; }
@@ -32,7 +37,7 @@
 .sim-panel section:first-child { padding-top: 16px; }
 .sim-slide { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: 13px; line-height: 18px; }
 .sim-slide .num { font-size: 13px; }
-.sim-slide input { grid-column: 1 / -1; }
+.sim-slide .range { grid-column: 1 / -1; }
 .sim-head { display: flex; align-items: center; gap: 6px; }
 .sim-head strong { font-weight: 500; }
 .sim-head .seg { margin-left: auto; }

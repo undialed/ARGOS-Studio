@@ -20,6 +20,9 @@
   transition: transform 120ms var(--ease), background-color 150ms ease, color 150ms ease;
 }
 .look .btn.ghost { background: transparent; box-shadow: none; color: var(--graphite); }
+/* an icon's dot, like the one on the i: orange while its button is on */
+.dot { fill: currentColor; stroke: none; transition: fill 150ms ease; }
+:is([aria-current], [aria-pressed="true"], [aria-expanded="true"]) > svg > .dot { fill: var(--capstan); }
 .look .btn.ghost[aria-expanded="true"] { background: var(--paper-2); color: var(--ink); }
 .look .btn.icon { width: 36px; padding: 0; justify-content: center; }
 .look .btn:disabled { color: #b4b4ae; }
@@ -40,21 +43,10 @@
 .look .seg.wide button { flex: 1; }
 
 .look .field { gap: 6px; }
-.look .field-in { display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: var(--paper); }
+.look .field-in { position: relative; display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: var(--paper); }
 .look .field-in:focus-within { outline: 2px solid var(--signal); outline-offset: -1px; background: #fff; }
 .look .field .field-in input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; font-size: 13px; }
 .look .field-u { color: var(--graphite); font-size: 13px; }
-
-.look input[type="range"] {
-  appearance: none; -webkit-appearance: none; width: 100%; height: 20px; padding: 0; border: 0; margin: 0; background: transparent;
-}
-.look input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--v), var(--rule-strong) var(--v));
-}
-.look input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 9px; background: #fff; border: 2px solid var(--ink);
-}
-.look input[type="range"]:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 6px; }
 
 .look .more-btn { font-size: 13px; gap: 8px; min-height: 28px; }
 .look .more-body { padding-top: 8px; gap: 12px; }

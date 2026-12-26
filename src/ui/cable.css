@@ -1,0 +1,24 @@
+/* The capstan cable and its drum: every slider and the Motion timeline. --v is 0 to 1, how far the drum has rolled. */
+:root { --drum: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%23fff' stroke='%23cfcfca'/%3E%3Ccircle cx='12' cy='12' r='8.6' fill='none' stroke='%23ff5a1f' stroke-width='2.8'/%3E%3Ccircle cx='16.90' cy='12.00' r='1.1' fill='%23141414'/%3E%3Ccircle cx='14.45' cy='16.24' r='1.1' fill='%23b4b4ad'/%3E%3Ccircle cx='9.55' cy='16.24' r='1.1' fill='%23b4b4ad'/%3E%3Ccircle cx='7.10' cy='12.00' r='1.1' fill='%23b4b4ad'/%3E%3Ccircle cx='9.55' cy='7.76' r='1.1' fill='%23b4b4ad'/%3E%3Ccircle cx='14.45' cy='7.76' r='1.1' fill='%23b4b4ad'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23141414'/%3E%3C/svg%3E"); }
+.cable {
+  display: block; height: 10px; --cut: calc(var(--v) * 100%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='10' fill='none' stroke-width='2.8'%3E%3Cpath d='M-2 6.67L-1 5.89L0 5.00L1 4.11L2 3.33L3 2.75L4 2.44L5 2.44L6 2.75L7 3.33L8 4.11L9 5.00L10 5.89L11 6.67L12 7.25L13 7.56L14 7.56L15 7.25L16 6.67L17 5.89L18 5.00L19 4.11L20 3.33' stroke='%23141414' stroke-opacity='.3'/%3E%3Cpath d='M-2 3.33L-1 4.11L0 5.00L1 5.89L2 6.67L3 7.25L4 7.56L5 7.56L6 7.25L7 6.67L8 5.89L9 5.00L10 4.11L11 3.33L12 2.75L13 2.44L14 2.44L15 2.75L16 3.33L17 4.11L18 5.00L19 5.89L20 6.67' stroke='%23fff' stroke-opacity='.01'/%3E%3C/svg%3E") repeat-x, linear-gradient(to right, var(--wound, var(--capstan)) var(--cut), var(--rule-strong) var(--cut));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='10' fill='none' stroke-width='2.8'%3E%3Cpath d='M-2 3.33L-1 4.11L0 5.00L1 5.89L2 6.67L3 7.25L4 7.56L5 7.56L6 7.25L7 6.67L8 5.89L9 5.00L10 4.11L11 3.33L12 2.75L13 2.44L14 2.44L15 2.75L16 3.33L17 4.11L18 5.00L19 5.89L20 6.67' stroke='%23000'/%3E%3Cpath d='M-2 6.67L-1 5.89L0 5.00L1 4.11L2 3.33L3 2.75L4 2.44L5 2.44L6 2.75L7 3.33L8 4.11L9 5.00L10 5.89L11 6.67L12 7.25L13 7.56L14 7.56L15 7.25L16 6.67L17 5.89L18 5.00L19 4.11L20 3.33' stroke='%23000'/%3E%3C/svg%3E") repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='10' fill='none' stroke-width='2.8'%3E%3Cpath d='M-2 3.33L-1 4.11L0 5.00L1 5.89L2 6.67L3 7.25L4 7.56L5 7.56L6 7.25L7 6.67L8 5.89L9 5.00L10 4.11L11 3.33L12 2.75L13 2.44L14 2.44L15 2.75L16 3.33L17 4.11L18 5.00L19 5.89L20 6.67' stroke='%23000'/%3E%3Cpath d='M-2 6.67L-1 5.89L0 5.00L1 4.11L2 3.33L3 2.75L4 2.44L5 2.44L6 2.75L7 3.33L8 4.11L9 5.00L10 5.89L11 6.67L12 7.25L13 7.56L14 7.56L15 7.25L16 6.67L17 5.89L18 5.00L19 4.11L20 3.33' stroke='%23000'/%3E%3C/svg%3E") repeat-x;
+}
+.drum { display: block; width: 24px; height: 24px; background: var(--drum) center / contain; }
+
+.range { position: relative; display: block; height: 24px; }
+/* Quiet until you touch it. The drum's middle travels from 12 px to 12 px before the end. */
+.range .cable { position: absolute; inset: 7px 2px auto; --wound: #55554f; --cut: calc(10px + (100% - 20px) * var(--v)); pointer-events: none; }
+.range:has(input:active) .cable, .range:has(input:focus-visible) .cable { --wound: var(--capstan); }
+@media (hover: hover) and (pointer: fine) { .range:hover:not(:has(:disabled)) .cable { --wound: var(--capstan); } }
+.range input[type="range"] { position: absolute; inset: 0; appearance: none; -webkit-appearance: none; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; background: transparent; cursor: grab; }
+.range input[type="range"]:active { cursor: grabbing; }
+.range input[type="range"]:disabled { cursor: default; opacity: 0.5; }
+.range input[type="range"]:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 8px; }
+.range input::-webkit-slider-runnable-track { height: 24px; background: none; }
+.range input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border: 0; border-radius: 12px;
+  background: var(--drum) center / contain; transform: rotate(calc(var(--v) * 1300deg));
+}
+@media (prefers-reduced-motion: reduce) { .range input::-webkit-slider-thumb { transform: none; } }

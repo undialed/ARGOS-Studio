@@ -2,7 +2,7 @@
 // First tip waits a moment; moving straight to the next one shows it at once, with no fade
 // (like macOS tooltips, and so scanning a row of items doesn't feel slow).
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "./icons";
 import "./tip.css";
 
 type TipState = { content: ReactNode; x: number; y: number; above: boolean; side: boolean; instant: boolean } | null;
@@ -100,7 +100,7 @@ export function TipLayer({ children }: { children: ReactNode }) {
 }
 
 /** Small round button whose tip holds the explanation. */
-export function InfoDot({ tip, glyph = "?", icon: Icon, label = "More information" }: { tip: ReactNode; glyph?: string; icon?: LucideIcon; label?: string }) {
+export function InfoDot({ tip, glyph = "?", icon: Icon, label = "More information" }: { tip: ReactNode; glyph?: string; icon?: Icon; label?: string }) {
   const b = useTip()(tip);
   return <button type="button" className={Icon ? "btn ghost icon" : "info-dot"} aria-label={label} {...b} onClick={b.onMouseEnter}>{Icon ? <Icon size={18} strokeWidth={1.5} aria-hidden /> : glyph}</button>;
 }
@@ -114,7 +114,7 @@ export function TipWrap({ tip, children }: { tip: ReactNode; children: ReactNode
 
 /** A button that shows only its icon; hover or focus names it and says what it does. */
 export function IconBtn({ name, tip, icon: Icon, kind = "ghost", children, ...rest }: {
-  name: string; tip?: string; icon: LucideIcon; kind?: "ghost" | "primary" | "";
+  name: string; tip?: string; icon: Icon; kind?: "ghost" | "primary" | "";
 } & React.ComponentProps<"button">) {
   tip = tip && tip[0].toUpperCase() + tip.slice(1);
   return (

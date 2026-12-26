@@ -1,7 +1,7 @@
 // The window under Sim where a Python program is written, played and sent to desktop MuJoCo.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ExternalLink, FileCode, FolderOpen, LoaderCircle, Play, RotateCcw, Save, Square, TriangleAlert } from "lucide-react";
+import { ExternalLink, FileCode, FolderOpen, LoaderCircle, Play, RotateCcw, Save, Square, TriangleAlert } from "../ui/icons";
 import type { GaitPath } from "../gait/path";
 import { isTauri, mujocoStatus, openMujoco, openTextFile, saveTextFile } from "../platform/host";
 import { IconBtn, More, TipWrap } from "../ui/Tip";
@@ -140,11 +140,11 @@ export function SequencePanel({ program, gait, settings, now, ended, play, stop 
         <IconBtn name="Open" tip="Open a .py file. It runs in the app, away from your files." icon={FolderOpen} onClick={openFile} />
         <IconBtn name="Save" tip={file ? `Save a copy of ${open!.name}` : "Save as a .py file"} icon={Save} onClick={saveAs} />
         <div className="seq-play">
-          <TipWrap tip={now ? "Stop and stand" : <>Play from the start<kbd>⌘ ↵</kbd></>}>
-            <button type="button" className="btn primary" data-playing={!!now} disabled={!ready} onClick={run}>{now ? <Square {...icon} /> : <Play {...icon} />}{now ? "Stop playing" : "Play"}</button>
+          <TipWrap tip={now ? <><strong>Stop playing</strong><br />Goes back to standing</> : <><strong>Play</strong><kbd>⌘ ↵</kbd></>}>
+            <button type="button" className="btn primary icon" aria-label={now ? "Stop playing" : "Play"} data-playing={!!now} disabled={!ready} onClick={run}>{now ? <Square {...icon} /> : <Play {...icon} />}</button>
           </TipWrap>
-          <TipWrap tip={isTauri ? "Opens the MuJoCo app and plays this program with the same robot, floor and balance. Simulation only. There it runs as a normal Python program on your Mac, so only play files you trust." : "Only in the desktop app. Save the file and play it with argos_mujoco.py"}>
-            <button type="button" className="btn" aria-label="MuJoCo" disabled={!fresh || !ready || !!slip || opening || !isTauri} onClick={mujoco}>{opening ? <LoaderCircle {...icon} className="seq-wait" /> : <ExternalLink {...icon} />}<span className="seq-name">MuJoCo</span></button>
+          <TipWrap tip={isTauri ? "Opens MuJoCo and plays this program with the same robot, floor and balance. Simulation only. There it runs as a normal Python program on your Mac, so only play files you trust." : "Only in the desktop app. Save the file and play it with argos_mujoco.py"}>
+            <button type="button" className="btn icon" aria-label="MuJoCo" disabled={!fresh || !ready || !!slip || opening || !isTauri} onClick={mujoco}>{opening ? <LoaderCircle {...icon} className="seq-wait" /> : <ExternalLink {...icon} />}</button>
           </TipWrap>
         </div>
       </header>

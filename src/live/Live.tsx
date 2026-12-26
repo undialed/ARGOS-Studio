@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Info, LocateFixed, Move3d, Grid2x2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Info, LocateFixed, Move3d, Grid2x2 } from "../ui/icons";
 import { IconBtn, InfoDot, useOpen } from "../ui/Tip";
 import { fresh, link, useLink } from "../link/store";
 import { bench, forward, neutral, Angles } from "../view3d/pose";
-import { RobotView } from "../view3d/RobotView";
+import { Plug, PlugApi } from "./Plug";
+import { LeadApi, RobotView } from "../view3d/RobotView";
 import "./live.css";
 
 const hidden: Angles = [neutral, neutral, neutral, neutral];
@@ -21,6 +22,7 @@ const actions = [
 export function Live() {
   const s = useLink(),
     f = s.frame;
+  const plug = useRef<PlugApi>(null), lead = useRef<LeadApi>(null);
   const [panes, setPanes] = useOpen("live-panes");
   const [confirm, setConfirm] = useState<"L" | "S" | "R" | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -73,19 +75,11 @@ export function Live() {
           <rect width="100%" height="100%" fill="url(#live-dots)" />
         </svg>
         <div className="live-view">
-          <RobotView panes={panes} angles={measured ?? hidden} command={target} active={[!!valid, false, false, false]} />
+          <RobotView cable={{ shown: !panes || s.open, api: lead }} panes={panes} angles={measured ?? hidden} command={target} active={[!!valid, false, false, false]} powered={[s.open && !s.stale, false, false, false]} onPort={(x, y) => plug.current?.port(x, y)} />
         </div>
-        <div className="live-caption" data-panes={panes}>
-          {s.demo && !(panes && valid) && "Demo · "}
-          {!s.open
-            ? "Offline"
-            : !available
-              ? "Stale data"
-              : !f.homed
-                ? "No reference"
-                : !valid
-                  ? "Pose unavailable"
-                  : !panes && "Front left"}
+        {!panes && <Plug ref={plug} lead={lead} />}
+        {(s.demo && s.open || valid) && <div className="live-caption" data-panes={panes}>
+          {s.demo && s.open && "Demo"}
           {valid && (
             <>
               <span className="live-key" />
@@ -98,7 +92,7 @@ export function Live() {
               )}
             </>
           )}
-        </div>
+        </div>}
         <div className="live-help" data-panes={panes}>
           <IconBtn name="Four views" tip={panes ? "Go back to one view." : "Show top, front and left too."} icon={Grid2x2} aria-expanded={panes} onClick={() => setPanes(!panes)} />
           <InfoDot
@@ -112,13 +106,11 @@ export function Live() {
             tip="True link lengths. Body size, joint mounts and part shapes are illustrative. Faded parts have no live pose."
           />
         </div>
-        <aside className="live-panel">
+        {s.open && <aside className="live-panel live-in">
           <section>
-            <h2>{s.demo ? "Demo · " : ""}Front left</h2>
+            <h2>Front left</h2>
             <div className="live-state">
-              {!s.open
-                ? "Offline"
-                : !available
+              {!available
                   ? "Stale data"
                   : f.mode === "home"
                     ? "Homing"
@@ -205,7 +197,7 @@ export function Live() {
               ))}
             </div>
           </section>
-        </aside>
+        </aside>}
       </section>
     </main>
   );

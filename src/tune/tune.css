@@ -8,7 +8,6 @@
 .tune-plot text { font: 12px var(--f-mono); fill: var(--graphite); }
 .tune-plot .tune-read { fill: var(--ink); }
 .tune-key-cmd { background: var(--ink); }
-.tune-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 12px; background: #fff; box-shadow: var(--lift); white-space: nowrap; }
 .tune-stats { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 8px 16px 16px; border-radius: 16px; background: #fff; box-shadow: var(--lift); }
 /* Plain inline text: Safari keeps old grid column widths when a value changes, and the two texts overlap. */
 .tune-stat { display: block; white-space: nowrap; padding: 12px 16px; }
@@ -22,11 +21,11 @@
 .tune-gains > div { display: grid; grid-template-columns: auto 1fr 76px; column-gap: 8px; row-gap: 4px; align-items: center; }
 .tune-gains small { color: var(--graphite); font-size: 12px; text-align: right; }
 .tune-gains .field-in input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; text-align: right; font-size: 13px; }
-.tune-gains input[type="range"] { grid-column: 1 / -1; }
+.tune-gains .range { grid-column: 1 / -1; }
 .tune-actions, .tune-step { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .tune-step { margin-top: 0; }
 .tune-actions > [role="status"] { color: var(--graphite); font-size: 13px; }
-.tune-step .tip-wrap:first-child { flex: 1; min-width: 0; }
+.tune-step .tip-wrap:nth-child(2) { flex: 1; min-width: 0; }
 .tune-step .field-in { width: 100%; }
 .tune-step .field-in input { flex: 1; width: 0; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font-size: 13px; }
 .tune-base { display: grid; gap: 12px; margin-top: 20px; }
@@ -42,3 +41,11 @@
 .tune-run small { display: block; font-size: 12px; line-height: 16px; color: var(--graphite); }
 .tune-run:focus-visible { outline: 2px solid var(--signal); outline-offset: -1px; }
 .tune-runs .btn[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); }
+.tune-gains .roll-over { justify-content: flex-end; }
+.tune-drum { flex: none; width: 40px; height: 40px; transition: transform 120ms var(--ease-out); }
+.tune-plan { cursor: ns-resize; outline: none; }
+.tune-grip { fill: #fff; stroke: var(--capstan); stroke-width: 3; }
+.tune-plan:focus-visible .tune-grip { stroke: var(--signal); }
+.look .tune-both { height: 44px; padding: 0 14px 0 8px; gap: 4px; }
+.tune-both .num { margin-left: 8px; font-weight: 400; }
+.tune-both:disabled .drum { opacity: 0.4; }

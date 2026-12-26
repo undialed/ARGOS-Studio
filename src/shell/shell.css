@@ -11,13 +11,17 @@
 .rail { grid-area: rail; padding: 0 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
 .rail-top { height: 40px; flex: none; align-self: stretch; margin: 0 -16px; } /* window buttons sit here; drag to move */
 .brand { display: flex; align-items: center; height: 40px; margin-bottom: 16px; }
+.rail-tabs { position: relative; display: grid; gap: 4px; }
+.rail-tile { position: absolute; top: 0; left: 0; width: 44px; height: 40px; border-radius: 10px; background: #fff; box-shadow: var(--lift); }
+.rail-tile[data-glide="true"] { transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) { .rail-tile[data-glide="true"] { transition: none; } }
 .rail-btn {
-  display: grid; place-items: center; width: 44px; height: 40px; padding: 0; flex: none;
+  position: relative; display: grid; place-items: center; width: 44px; height: 40px; padding: 0; flex: none;
   border: 0; border-radius: 10px; background: transparent; color: var(--graphite);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
-.rail-btn[aria-current] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--lift); }
-.rail-btn[aria-current] svg { color: var(--capstan); }
+.rail-btn:active { transform: scale(0.94); }
+.rail-btn[aria-current] { color: var(--ink); }
 .rail-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .rail-btn:hover:not([aria-current]) { background: var(--paper-2); color: var(--ink); } }
 

@@ -1,7 +1,7 @@
 {
   "name": "studio",
   "private": true,
-  "version": "0.1.13",
+  "version": "0.1.14",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "codegen": "tsx scripts/codegen.ts",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'design/**'",
     "predev": "npm run codegen",
     "prebuild": "npm run codegen"
   },
@@ -19,7 +19,6 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
-    "lucide-react": "^1.94.0",
     "pyodide": "314.0.8",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

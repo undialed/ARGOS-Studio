@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleStop, OctagonX, Plug, RotateCw, TriangleAlert, X } from "lucide-react";
+import { CircleStop, OctagonX, Plug, RotateCw, TriangleAlert, X } from "../ui/icons";
 import { IconBtn, TipWrap } from "../ui/Tip";
 import { fresh, link, released, useLink } from "../link/store";
 import { ports, Serial } from "../platform/serial";
@@ -8,7 +8,7 @@ import { Joint } from "../link/codec";
 
 const demo = new Demo();
 const icon = { size: 18, strokeWidth: 1.5, "aria-hidden": true } as const;
-const transport = (p: string) => (p === "Demo" ? demo : new Serial(p));
+export const transport = (p: string) => (p === "Demo" ? demo : new Serial(p));
 // Stop ends the session by design. A new one never resumes motion.
 async function reconnect(port: string) {
   await link.disconnect("");
@@ -17,7 +17,7 @@ async function reconnect(port: string) {
 }
 const name = (id: number) => (id === 1 ? "Hip" : "Knee");
 export function Stop() {
-  const s = useLink();
+  const s = useLink(), pressed = useRef(false);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.ctrlKey && e.shiftKey && e.code === "Period" && link.get().open) {
@@ -50,7 +50,9 @@ export function Stop() {
           aria-keyshortcuts="Control+Shift+."
           aria-description="Releases every joint. The leg drops."
           disabled={!s.open}
-          onClick={link.stop}
+          // On press, not release: holding the button or sliding off it must never delay a stop.
+          onPointerDown={(e) => { if (e.button === 0) { pressed.current = true; void link.stop(); } }}
+          onClick={(e) => { if (!e.detail || !pressed.current) void link.stop(); pressed.current = false; }} // a key press has no detail
         >
           <OctagonX {...icon} size={20} strokeWidth={2} />
         </button>

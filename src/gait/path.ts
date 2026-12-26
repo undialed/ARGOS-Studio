@@ -35,7 +35,7 @@ export function defaultPath(): GaitPath {
   const half = (g.length * 1000) / 2, h = g.height * 1000;
   return {
     version: 1,
-    name: "default step (C)",
+    name: "default step",
     stanceFlat: true,
     stepTime: g.step_time,
     stance: g.stance,

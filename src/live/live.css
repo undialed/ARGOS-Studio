@@ -117,3 +117,14 @@
 .live-caption[data-panes="true"] > .live-key:first-child {
   margin-left: 0;
 }
+/* The panel arrives with the connection. */
+.live-in { transition: opacity 180ms ease-out, transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .live-in { opacity: 0; transform: translateX(24px); } }
+.plug-air { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; fill: none; }
+.plug { pointer-events: auto; cursor: grab; outline: none; }
+.plug:active { cursor: grabbing; }
+.plug[data-fixed="true"] { cursor: default; }
+.plug:focus-visible .plug-body { stroke: var(--signal); stroke-width: 3; }
+.plug-list { position: absolute; z-index: 2; display: flex; gap: 6px; translate: -50% -100%; transform-origin: 50% 100%; transition: opacity 140ms ease-out, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .plug-list { opacity: 0; transform: scale(0.95); } }
+@media (prefers-reduced-motion: reduce) { .live-in, .plug-list { transition: opacity 160ms ease-out; } @starting-style { .live-in, .plug-list { transform: none; } } }

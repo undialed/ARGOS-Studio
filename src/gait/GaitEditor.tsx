@@ -1,4 +1,6 @@
 // Gait path editor window: side view of one shoulder with an editable Bézier foot path.
+import { Range } from "../ui/Range";
+import { Roll, RollOver } from "../ui/Roll";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PARAMS } from "../robot/params.gen";
 import { HIP_LIM, KNEE_LIM, legIK, STAND } from "../robot/kinematics";
@@ -9,7 +11,7 @@ import {
 import { checkPath, CheckResult } from "./check";
 import { DotGrid, LegDrawing, ReachField, Y } from "./draw";
 import { Fit, Viewport } from "./Viewport";
-import { ChartLine, Folder, Info, LucideIcon, Keyboard, Maximize, OctagonX, Pause, Play, Radius, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import { ChartLine, Folder, Info, Icon, Keyboard, Maximize, OctagonX, Pause, Play, Radius, Redo2, TriangleAlert, Undo2 } from "../ui/icons";
 import { IconBtn, InfoDot, More, TipWrap, useOpen, useTip } from "../ui/Tip";
 import { Send } from "../link/Send";
 import "./gait.css";
@@ -224,6 +226,13 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
     d.moved = true;
     setPath(normalize(next, d.kind === "anchor" ? d.id : undefined));
   };
+  // Leaving Motion ends a drag where the path was last seen: hidden, the drawing can't be measured.
+  useEffect(() => {
+    const d = drag.current;
+    if (active || !d) return;
+    drag.current = null;
+    if (d.moved) pushUndo(d.before);
+  }, [active]);
   const endDrag = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.pointerId !== e.pointerId) return;
@@ -325,6 +334,8 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
                 <line x1={-3000} x2={3000} y1={Y(groundY)} y2={Y(groundY)} stroke="var(--rule-strong)" strokeWidth={px(1)} pointerEvents="none" />
                 <g pointerEvents="none"><LegDrawing pose={pose ?? legIK(STAND)} faded={!pose} /></g>
 
+                <Sizes path={path} check={check} px={px} />
+
                 {/* the path */}
                 <path d={pathD("stance")} fill="none" stroke="var(--ink)" strokeWidth={px(4)} strokeLinecap="round" pointerEvents="none" />
                 <path d={pathD("swing")} fill="none" stroke="var(--ink)" strokeWidth={px(2)} pointerEvents="none" />
@@ -418,7 +429,7 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
       </main>
 
       <footer className="ge-bottom">
-        <TimingStrip playing={playing} toggle={() => setPlaying((x) => !x)} path={path} playhead={playhead} setPlayhead={(t) => { setPlaying(false); setPlayhead(t); }} edit={edit} graphs={graphs} setGraphs={setGraphs} />
+        <TimingStrip active={active} playing={playing} toggle={() => setPlaying((x) => !x)} path={path} playhead={playhead} setPlayhead={(t) => { setPlaying(false); setPlayhead(t); }} edit={edit} graphs={graphs} setGraphs={setGraphs} />
         {graphs && <Plots check={check} playhead={playhead} path={path} />}
       </footer>
     </div>
@@ -427,7 +438,7 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
 
 // ---------------------------------------------------------------- toolbar bits
 
-function ToolBtn({ label, keys, icon: Icon, onClick, disabled, pressed }: { label: string; keys?: string; icon: LucideIcon; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
+function ToolBtn({ label, keys, icon: Icon, onClick, disabled, pressed }: { label: string; keys?: string; icon: Icon; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
   return (
     <TipWrap tip={<>{label}{keys && <kbd>{keys}</kbd>}</>}>
       <button className="btn ghost icon" aria-label={label} aria-pressed={pressed} onClick={onClick} disabled={disabled}><Icon size={18} strokeWidth={1.5} aria-hidden /></button>
@@ -460,6 +471,21 @@ function FileMenu({ items }: { items: [string, string, () => void][] }) {
   );
 }
 
+/** Step length and height, measured on the drawing like on a workshop print. */
+function Sizes({ path, check, px }: { path: GaitPath; check: CheckResult; px: (v: number) => number }) {
+  const a = path.anchors[0], b = path.anchors[path.anchors.length - 1];
+  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), top = Math.max(...check.samples.map((s) => s.p.y));
+  const y = Y(Math.min(a.y, b.y)) + px(48), x = Math.max(x1, ...check.samples.map((s) => s.p.x)) + px(36), t = px(5);
+  return (
+    <g className="ge-size" pointerEvents="none" strokeWidth={px(1)} fontSize={px(16)}>
+      <path d={`M${x0} ${y}H${x1}M${x0} ${y - t}v${2 * t}M${x1} ${y - t}v${2 * t}`} />
+      <text x={(x0 + x1) / 2} y={y + px(22)} textAnchor="middle">{(x1 - x0).toFixed(0)} mm</text>
+      <path d={`M${x} ${Y(b.y)}V${Y(top)}M${x - t} ${Y(b.y)}h${2 * t}M${x - t} ${Y(top)}h${2 * t}`} />
+      <text x={x + px(12)} y={(Y(b.y) + Y(top)) / 2 + px(5)}>{(top - b.y).toFixed(0)} mm</text>
+    </g>
+  );
+}
+
 // ---------------------------------------------------------------- inspector
 
 function NumField({ label, value, onCommit, step = 1, disabled, unit: u }: {
@@ -478,7 +504,7 @@ function NumField({ label, value, onCommit, step = 1, disabled, unit: u }: {
   return (
     <label className="field">
       <span className="label">{label}</span>
-      <span className="field-in"><input
+      <span className="field-in"><RollOver>{txt}</RollOver><input
         value={txt} disabled={disabled} inputMode="decimal"
         onBlur={() => { const v = take(); if (v !== value) onCommit(v); }}
         onChange={(e) => { typing.current = true; setTxt(e.target.value); }}
@@ -505,8 +531,6 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
   const role = selIdx === 0 ? "Lift-off" : selIdx === n - 1 ? "Touch-down" : "Swing point";
   const showIn = selIdx > 0 || !path.stanceFlat, showOut = selIdx < n - 1 || !path.stanceFlat;
   const setA = (fn: (a: Anchor) => void) => edit((p) => fn(p.anchors[selIdx]), sel?.id);
-  const top = Math.max(...check.samples.map((s) => s.p.y));
-  const ground = path.anchors[n - 1].y;
   const deg = (h: P) => (Math.atan2(h.y, h.x) * 180) / Math.PI;
   const setLen = (k: "hin" | "hout", L: number) => edit((p) => setHandleLen(p, selIdx, k, L), sel?.id);
   const setAng = (k: "hin" | "hout", d: number) => setA((a) => {
@@ -528,8 +552,8 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
             <NumField label="Y" unit="mm" value={sel.y - SY} onCommit={(v) => setA((a) => { a.y = SY + v; })} />
             <div className="field ge-span2">
               <span className="label">Stiffness</span>
-              <input
-                type="range" style={{ "--v": `${Math.min(100, (both / 80) * 100)}%` } as React.CSSProperties} min={0} max={80} step={0.5} value={both} className="ge-range"
+              <Range
+                aria-label="Stiffness" min={0} max={80} step={0.5} value={both}
                 onPointerUp={endLive} onKeyUp={endLive} onBlur={endLive}
                 onChange={(e) => {
                   const target = parseFloat(e.target.value), k = Math.max(0.01, target) / both;
@@ -563,16 +587,12 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
       )}
 
       <section>
-        <div className="ge-figs">
-          <div><span className="label">Step length</span><span className="ge-fig">{Math.abs(path.anchors[0].x - path.anchors[n - 1].x).toFixed(0)}<small>mm</small></span></div>
-          <div><span className="label">Height</span><span className="ge-fig">{(top - ground).toFixed(0)}<small>mm</small></span></div>
-        </div>
         <More id="gait.step" label="Details">
           <dl className="ge-stats">
-            <dt>Foot speed</dt><dd className="num">{check.timing.stanceSpeed.toFixed(0)} mm/s</dd>
-            <dt>Peak hip</dt><dd className={`num ${check.peakHip > check.allowedPeak ? "bad" : ""}`}>{check.peakHip.toFixed(2)} turns/s</dd>
-            <dt>Peak knee</dt><dd className={`num ${check.peakKnee > check.allowedPeak ? "bad" : ""}`}>{check.peakKnee.toFixed(2)} turns/s</dd>
-            <dt>Allowed peak</dt><dd className="num">{check.allowedPeak.toFixed(2)} turns/s</dd>
+            <dt>Foot speed</dt><dd className="num"><Roll>{`${check.timing.stanceSpeed.toFixed(0)} mm/s`}</Roll></dd>
+            <dt>Peak hip</dt><dd className={`num ${check.peakHip > check.allowedPeak ? "bad" : ""}`}><Roll>{`${check.peakHip.toFixed(2)} turns/s`}</Roll></dd>
+            <dt>Peak knee</dt><dd className={`num ${check.peakKnee > check.allowedPeak ? "bad" : ""}`}><Roll>{`${check.peakKnee.toFixed(2)} turns/s`}</Roll></dd>
+            <dt>Allowed peak</dt><dd className="num"><Roll>{`${check.allowedPeak.toFixed(2)} turns/s`}</Roll></dd>
           </dl>
           <div className="ge-row">
             <span>Stance line</span>
@@ -591,8 +611,8 @@ function Inspector({ path, sel, selIdx, check, edit, editLive, endLive }: {
 
 // ---------------------------------------------------------------- timing strip
 
-function TimingStrip({ playing, toggle, path, playhead, setPlayhead, edit, graphs, setGraphs }: {
-  playing: boolean; toggle: () => void;
+function TimingStrip({ active, playing, toggle, path, playhead, setPlayhead, edit, graphs, setGraphs }: {
+  active: boolean; playing: boolean; toggle: () => void;
   graphs: boolean; setGraphs: (v: boolean) => void;
   path: GaitPath; playhead: number; setPlayhead: (t: number) => void;
   edit: (fn: (p: GaitPath) => void) => void;
@@ -602,6 +622,7 @@ function TimingStrip({ playing, toggle, path, playhead, setPlayhead, edit, graph
   const mode = useRef<"split" | "scrub" | null>(null);
   const [liveStance, setLiveStance] = useState<number | null>(null);
   const stance = liveStance ?? path.stance;
+  useEffect(() => { if (!active) { mode.current = null; setLiveStance(null); } }, [active]); // a hidden strip can't measure a drag
   const frac = (e: React.PointerEvent) => {
     const r = bar.current!.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
@@ -619,7 +640,7 @@ function TimingStrip({ playing, toggle, path, playhead, setPlayhead, edit, graph
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           const f = frac(e);
-          mode.current = (e.target as Element).closest(".ts-split") || Math.abs(f - stance) < 0.015 ? "split" : "scrub";
+          mode.current = (e.target as Element).closest(".ts-split") ? "split" : "scrub";
           if (mode.current === "scrub") setPlayhead(f * path.stepTime);
         }}
         onPointerMove={(e) => {
@@ -633,15 +654,16 @@ function TimingStrip({ playing, toggle, path, playhead, setPlayhead, edit, graph
           setLiveStance(null);
           mode.current = null;
         }}
+        onPointerCancel={() => { setLiveStance(null); mode.current = null; }}
       >
         {/* the capstan cable pays out as the step plays */}
-        <div className="ts-cable"><div className="ts-wound" style={{ transform: `scaleX(${playhead / path.stepTime})` }} /></div>
+        <div className="ts-cable" style={{ "--v": playhead / path.stepTime } as React.CSSProperties}><i className="cable" /></div>
         <div className="ts-seg">
-          <div className="ts-stance" style={{ width: `${stance * 100}%` }}>Stance <span className="num">{Math.round(stance * 100)}%</span></div>
+          <div className="ts-stance" style={{ width: `${stance * 100}%` }}>Stance <span className="num"><Roll>{`${Math.round(stance * 100)}%`}</Roll></span></div>
           <div className="ts-split" {...tip("Drag to change how long the foot stays down")} />
-          <div className="ts-swing">Swing <span className="num">{Math.round((1 - stance) * 100)}%</span></div>
+          <div className="ts-swing">Swing</div>
         </div>
-        <div className="ts-head" style={{ left: `${(playhead / path.stepTime) * 100}%` }} />
+        <div className="ts-head drum" style={{ left: `${(playhead / path.stepTime) * 100}%`, "--v": playhead / path.stepTime } as React.CSSProperties} />
       </div>
       <NumField label="Step time" unit="s" step={0.05} value={path.stepTime}
         onCommit={(v) => edit((p) => { p.stepTime = Math.min(G.step_time[1], Math.max(G.step_time[0], v)); })} />
@@ -688,7 +710,7 @@ function Plot({ title, series, lo, hi, band, limitLine, playhead, T, stance, fmt
         ))}
         <line x1={pad + (playhead / T) * (W - 2 * pad)} x2={pad + (playhead / T) * (W - 2 * pad)} y1={0} y2={H} stroke="var(--capstan)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="plot-axis num"><span>{fmt(hi)}</span><span>{fmt(lo)}</span></div>
+      <div className="plot-axis num"><span><Roll>{fmt(hi)}</Roll></span><span><Roll>{fmt(lo)}</Roll></span></div>
     </figure>
   );
 }

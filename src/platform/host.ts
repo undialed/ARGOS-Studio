@@ -37,7 +37,10 @@ function safe(o: unknown, fn: (p: GaitPath) => void) {
 
 /** Last gait edited in any window, validated; null if missing or malformed. */
 export function lastGait(): GaitPath | null {
-  try { return validateGait(JSON.parse(localStorage.getItem("argos.gait.current") ?? "null")); } catch { return null; }
+  try {
+    const g = validateGait(JSON.parse(localStorage.getItem("argos.gait.current") ?? "null"));
+    return g.name === "default step (C)" ? { ...g, name: "default step" } : g; // its name before 0.2.0
+  } catch { return null; }
 }
 
 /** Save a gait to a file the user picks. Returns the file name, or null if cancelled. */

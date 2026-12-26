@@ -51,6 +51,17 @@ function finish(root: T.Group, style: "faded" | "ghost" | "live") {
     m.needsUpdate = true;
   });
 }
+const WAKE = 420; // ms for a leg to fade in once its pose is known
+/** Partway from faded to live. Meshes keep the live style, with the fade mixed in. */
+function wake(root: T.Group, k: number) {
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const m = o.material as T.MeshStandardMaterial;
+    m.color.lerp(new T.Color(0xf2f2ec), 0.64 * (1 - k));
+    m.transparent = true;
+    m.opacity = 0.46 + 0.54 * k;
+  });
+}
 function leg(root: T.Group, side: number) {
   const group = new T.Group();
   root.add(group);
@@ -84,7 +95,7 @@ function leg(root: T.Group, side: number) {
   const drum = new T.Group();
   group.add(drum);
   disc(drum, 0.036, 0.027, white, 0.023 * side);
-  disc(drum, 0.033, 0.003, orange, 0.037 * side);
+  const ring = disc(drum, 0.033, 0.003, orange, 0.037 * side);
   disc(drum, 0.028, 0.004, white, 0.039 * side);
   disc(drum, 0.011, 0.006, steel, 0.041 * side);
   disc(drum, 0.005, 0.008, dark, 0.041 * side);
@@ -94,11 +105,21 @@ function leg(root: T.Group, side: number) {
     bolt.position.y = Math.sin((j * Math.PI) / 3) * 0.02;
   }
   const ball = part(group, new T.SphereGeometry(0.011, 24, 16), dark);
-  let prev = "";
-  return (p: Pose, style: "live" | "ghost" | "faded") => {
-    if (style !== prev) {
+  let prev = "", lit = false, woke = -Infinity;
+  return (p: Pose, style: "live" | "ghost" | "faded", powered = false) => {
+    const now = performance.now(), waking = now - woke < WAKE;
+    if (style !== prev || powered !== lit || waking) {
+      if (style === "live" && prev === "faded") woke = now;
       finish(group, style);
+      if (style === "live" && now - woke < WAKE) wake(group, 1 - (1 - (now - woke) / WAKE) ** 3);
+      if (powered && style === "faded") {
+        const m = ring.material as T.MeshStandardMaterial; // connected, but no pose yet: only the drum shows it
+        m.color.set(orange);
+        m.opacity = 1;
+        m.transparent = false;
+      }
       prev = style;
+      lit = powered;
     }
     thigh(origin, p.K);
     shin(p.K, p.F);
@@ -185,6 +206,7 @@ export type ModelProps = {
   angles: Angles;
   command?: Angles;
   active?: readonly boolean[];
+  powered?: readonly boolean[]; // legs whose drives answer, even before they have a pose
   mounts?: Mounts;
   position?: XYZ;
   quaternion?: readonly [number, number, number, number];
@@ -224,7 +246,7 @@ export function model() {
   });
   const floor = ground();
   let solidNow = false;
-  function update({ angles, command, active, mounts = illustration, position, quaternion, poses, solid = false, ground: g0 }: ModelProps) {
+  function update({ angles, command, active, powered, mounts = illustration, position, quaternion, poses, solid = false, ground: g0 }: ModelProps) {
     floor.update(g0);
     if (solid !== solidNow) {
       solidNow = solid;
@@ -238,7 +260,7 @@ export function model() {
         p = poses?.[i] ?? forward(h, k);
       base.position.set(...mounts[i]);
       base.rotation.x = ab;
-      pose(p ?? idle, p && (active?.[i] ?? true) ? "live" : "faded");
+      pose(p ?? idle, p && (active?.[i] ?? true) ? "live" : "faded", powered?.[i]);
       const a = command?.[i],
         g = a && forward(a[1], a[2]);
       ghost.visible = !!(p && g && a && (active?.[i] ?? true) && (a[0] !== ab || a[1] !== h || a[2] !== k));

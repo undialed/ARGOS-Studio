@@ -1,13 +1,14 @@
 // 5 · Wiring: pick a build setup, swap any part, and the pin map, wire list, CAN node table and
 // checks are re-derived. A swap shows exactly what changes before you apply it.
+import { Roll } from "../ui/Roll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { part, partsFor, Part, ROLE_LABEL, Role } from "./library";
 import { DEFAULT_PICKS, diff, Picks, resolve, SETUPS, SetupId, Check } from "./resolve";
-import { Diagram } from "./Diagram";
+import { Diagram, Pick } from "./Diagram";
 import { sheetHtml } from "./export";
 import { saveTextFile } from "../platform/host";
 import { IconBtn, InfoDot, More, useOpen, useTip } from "../ui/Tip";
-import { ArrowLeftRight, ArrowRight, Check as Tick, Info, OctagonX, Printer, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Check as Tick, Info, OctagonX, Printer, RotateCcw, TriangleAlert, X } from "../ui/icons";
 import { ImuPinout, Thumb } from "./Art";
 import "./wiring.css";
 
@@ -32,7 +33,7 @@ type Tab = "pins" | "wires" | "nodes" | "checks";
 
 export function Wiring() {
   const [saved, setSaved] = useState<Saved>(load);
-  const [selected, setSelected] = useState<Role | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(null);
   const [tab, setTab] = useState<Tab>("pins");
   const [tablesOpen, setTablesOpen] = useOpen("wiring.tables");
   const tip = useTip();
@@ -50,7 +51,11 @@ export function Wiring() {
   const errors = r.checks.filter((c) => c.level === "error").length;
   const warns = r.checks.filter((c) => c.level === "warn").length;
 
-  const sel = selected && r.parts[selected] ? selected : null;
+  const pick = picked && r.parts[picked.role] && (picked.bus === undefined || r.buses[picked.bus]?.nodes[picked.at ?? 0]) ? picked : null;
+  const sel = pick?.role ?? null;
+  /** Rows in the tables that belong to the picked part's cable. */
+  const bus = pick?.bus !== undefined ? r.buses[pick.bus] : undefined;
+  const mine = bus ? `${bus.leg} · ${bus.name}` : sel === "imu" ? "IMU" : sel === "host" ? "Host" : "";
   const swappable = (role: Role) => r.setup.roles.includes(role);
 
   // swap preview
@@ -67,7 +72,7 @@ export function Wiring() {
   const drawerRole = swapRole ?? shownRole;
   const drawerPreview = swapRole ? preview : lastPreview.current;
 
-  const openSwap = (role: Role) => { setSwapRole(role); setShownRole(role); setCandidate(r.parts[role]?.id ?? null); setSelected(role); };
+  const openSwap = (role: Role) => { setSwapRole(role); setShownRole(role); setCandidate(r.parts[role]?.id ?? null); };
   const closeSwap = () => setSwapRole(null);
   const apply = () => {
     if (!swapRole || !candidate) return;
@@ -91,13 +96,36 @@ export function Wiring() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  useEffect(() => {
+    if (!pick || swapRole) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPicked(null); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [!pick, swapRole]);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => { if (mine && tablesOpen) main.current?.querySelector("tr.on")?.scrollIntoView({ block: "nearest" }); }, [mine, pick?.at, tab, tablesOpen]);
+  // The picture moves over for the card, and only shrinks if it has to.
+  useEffect(() => {
+    const el = svgWrap.current!, svg = el.querySelector("svg")!;
+    const fit = () => {
+      const w = el.clientWidth, h = el.clientHeight, ratio = svg.viewBox.baseVal.width / svg.viewBox.baseVal.height;
+      const wide = Math.min(w, h * ratio), room = w - 316, k = sel ? Math.min(1, room / wide) : 1;
+      const x = sel ? Math.min(0, (room - wide * k) / 2 - ((w - wide) / 2) * k) : 0;
+      el.style.transform = sel ? `translate(${x}px, ${(h * (1 - k)) / 2}px) scale(${k})` : "";
+    };
+    fit();
+    const o = new ResizeObserver(fit);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [!sel, setupId]);
+
   // keyboard focus moves into the drawer, and back to where it was
   const drawer = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!swapRole) return;
     const back = document.activeElement as HTMLElement | null;
-    drawer.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    return () => back?.focus();
+    drawer.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
+    return () => back?.focus({ preventScroll: true });
   }, [swapRole]);
 
   const resetSetup = () => {
@@ -108,7 +136,8 @@ export function Wiring() {
 
   const doExport = async () => {
     const drawing = svgWrap.current?.querySelector("svg")?.cloneNode(true) as SVGElement | undefined;
-    drawing?.querySelectorAll(".dg-ring").forEach((e) => e.remove()); // no on-screen selection on paper
+    drawing?.querySelectorAll(".dg-ring, .dg-trace").forEach((e) => e.remove()); // no on-screen selection on paper
+    drawing?.querySelectorAll("[data-away], [aria-pressed]").forEach((e) => { e.removeAttribute("data-away"); e.removeAttribute("aria-pressed"); });
     const svg = drawing?.outerHTML ?? null;
     try {
       const name = await saveTextFile(`argos-wiring-${setupId}.html`, sheetHtml(r, svg), "html", "Wiring sheet");
@@ -135,46 +164,34 @@ export function Wiring() {
           {errors + warns > 0 && (
             <button className={`btn wr-count${errors ? " bad" : ""}`} aria-label={count} onClick={() => { setTab("checks"); setTablesOpen(true); }} {...tip(<><strong>{count}</strong><br />Opens the list of checks</>)}>
               {errors ? <OctagonX size={18} strokeWidth={1.5} aria-hidden /> : <TriangleAlert size={18} strokeWidth={1.5} aria-hidden />}
-              <span className="num">{errors || warns}</span>
+              <span className="num"><Roll>{String(errors || warns)}</Roll></span>
             </button>
           )}
+          {!isDefault && <IconBtn name="Reset parts" tip="Back to what's on ARGOS" icon={RotateCcw} onClick={resetSetup} />}
           <button className="btn ghost icon" aria-label="Export" onClick={doExport} {...tip(<><strong>Export</strong><br />Saves a printable sheet with every pin, wire and check</>)}><Printer size={18} strokeWidth={1.5} aria-hidden /></button>
         </div>
       </header>
 
-      {/* ---------------- parts */}
-      <aside className="wr-side">
-        {(Object.keys(ROLE_LABEL) as Role[]).filter((role) => r.parts[role]).map((role) => {
-          const p = r.parts[role]!;
-          const issues = issuesFor(role);
-          const open = sel === role;
-          return (
-            <div key={role} className="wr-part" data-open={open}>
-              <div className="wr-part-row">
-                <button className="wr-part-main" aria-expanded={open} onClick={() => setSelected(open ? null : role)}>
-                  <Thumb p={p} />
-                  <span className="wr-part-txt">
-                    <span className="wr-role">{ROLE_LABEL[role]}</span>
-                    <span className="wr-part-name">{p.name}</span>
-                  </span>
-                </button>
-                {issues.length > 0 && !open && <Flag issues={issues} />}
-                {swappable(role) && <button className="btn icon wr-swap" aria-label="Swap" onClick={() => openSwap(role)} {...tip(<><strong>Swap</strong><br />Use a different part here</>)}><ArrowLeftRight size={18} strokeWidth={1.5} aria-hidden /></button>}
-              </div>
-              {open && <PartCard p={p} r={r} n={qty(role, r)} onHub={!swappable(role)} issues={issues} />}
-            </div>
-          );
-        })}
-        {!isDefault && <span className="wr-reset"><IconBtn name="Reset parts" tip="Back to what's on ARGOS" icon={RotateCcw} onClick={resetSetup} /></span>}
-      </aside>
-
       {/* ---------------- centre */}
-      <section className="wr-main" data-tables={tablesOpen}>
+      <section className="wr-main" ref={main} data-tables={tablesOpen}>
         <div className="wr-diagram">
-          <div className="wr-canvas" ref={svgWrap}><Diagram r={r} selected={sel} onSelect={setSelected} errors={errorRoles} /></div>
+          <div className="wr-canvas" ref={svgWrap} onClick={() => setPicked(null)}>
+            <Diagram r={r} picked={pick} onSelect={(p) => setPicked(pick && p.role === pick.role && p.bus === pick.bus && p.at === pick.at ? null : p)} errors={errorRoles} />
+          </div>
+          {sel && (
+            <aside className="wr-info" key={sel} aria-label={ROLE_LABEL[sel]}>
+              <div className="wr-info-h">
+                <Thumb p={r.parts[sel]!} />
+                <span className="wr-part-txt"><span className="wr-role">{ROLE_LABEL[sel]}</span><span className="wr-part-name">{r.parts[sel]!.name}</span></span>
+                {swappable(sel) && <button className="btn icon" aria-label="Swap" onClick={() => openSwap(sel)} {...tip(<><strong>Swap</strong><br />Use a different part here</>)}><ArrowLeftRight size={18} strokeWidth={1.5} aria-hidden /></button>}
+              </div>
+              <PartCard p={r.parts[sel]!} r={r} n={qty(sel, r)} onHub={!swappable(sel)} issues={issuesFor(sel)} />
+            </aside>
+          )}
           <div className="wr-help">
             <InfoDot icon={Info} label="Diagram key" tip={<>
               <span className="label">Reading the diagram</span>
+              <span className="wr-key">Click a part to follow its cable</span>
               <span className="wr-key"><i className="lg can" />CAN bus, a twisted pair</span>
               <span className="wr-key"><i className="lg logic" />Signals and USB</span>
               <span className="wr-key"><i className="lg term" />120 Ω at the end of a bus</span>
@@ -192,18 +209,18 @@ export function Wiring() {
           {tablesOpen && <div className="wr-table">
             {tab === "pins" && (
               <Grouped rows={r.pins} cols={["Pin", "Function", "Goes to"]}
-                cells={(p) => [p.pin, p.fn, p.to]} rowClass={(p) => (p.conflict ? "bad" : "")} />
+                cells={(p) => [p.pin, p.fn, p.to]} rowClass={(p) => (p.conflict ? "bad" : "")} mine={mine} />
             )}
             {tab === "wires" && (
               <Grouped rows={r.wires} cols={["Wire", "From", "To"]} note={(w) => w.note}
-                cells={(w) => [w.id, w.from, w.to]} rowClass={(w) => (w.kind === "can" || w.kind === "canbus" ? "can" : "")} />
+                cells={(w) => [w.id, w.from, w.to]} rowClass={(w) => (w.kind === "can" || w.kind === "canbus" ? "can" : "")} mine={mine} />
             )}
             {tab === "nodes" && (
               <table>
                 <thead><tr><th>Node</th><th>Joint</th><th>Bus</th><th>120 Ω</th></tr></thead>
                 <tbody>
                   {r.nodes.map((n) => (
-                    <tr key={`${n.leg}${n.joint}`} {...tip(<><span className="label">{n.leg} {n.joint}</span><dl><dt>In</dt><dd>{n.from}</dd><dt>Out</dt><dd>{n.to}</dd></dl></>)}>
+                    <tr key={`${n.leg}${n.joint}`} className={bus && n.leg === bus.leg && (pick!.at === undefined || bus.nodes[pick!.at] === n) ? "on" : ""} {...tip(<><span className="label">{n.leg} {n.joint}</span><dl><dt>In</dt><dd>{n.from}</dd><dt>Out</dt><dd>{n.to}</dd></dl></>)}>
                       <td className="num">{n.node}</td><td>{n.leg} {n.joint}</td><td>{n.bus}</td>
                       <td>{n.term && <span className="wr-on">On</span>}</td>
                     </tr>
@@ -269,13 +286,6 @@ function qty(role: Role, r: ReturnType<typeof resolve>) {
 
 const isIssue = (c: Check) => c.level === "error" || c.level === "warn";
 
-function Flag({ issues }: { issues: Check[] }) {
-  const tip = useTip();
-  const bad = issues.some((c) => c.level === "error");
-  return <span className={`wr-flag${bad ? " bad" : ""}`} role="img" aria-label={bad ? "Error" : "To check"}
-    {...tip(<>{issues.map((c, i) => <span key={i} className="wr-flag-line">{c.text}</span>)}</>)}>{bad ? <OctagonX size={18} strokeWidth={1.5} /> : <TriangleAlert size={18} strokeWidth={1.5} />}</span>;
-}
-
 function PartCard({ p, r, n, onHub, issues }: { p: Part; r: ReturnType<typeof resolve>; n: number; onHub: boolean; issues: Check[] }) {
   const im = p.imu;
   const pad = (fn: string) => r.pins.find((x) => x.fn === fn)?.pin ?? "";
@@ -311,8 +321,8 @@ function CheckRow({ c }: { c: Check }) {
   );
 }
 
-function Grouped<T extends { group: string }>({ rows, cols, cells, rowClass, note }: {
-  rows: T[]; cols: string[]; cells: (x: T) => string[]; rowClass: (x: T) => string; note?: (x: T) => string | undefined;
+function Grouped<T extends { group: string }>({ rows, cols, cells, rowClass, note, mine }: {
+  rows: T[]; cols: string[]; cells: (x: T) => string[]; rowClass: (x: T) => string; note?: (x: T) => string | undefined; mine?: string;
 }) {
   const tip = useTip();
   const groups = [...new Set(rows.map((x) => x.group))];
@@ -323,7 +333,7 @@ function Grouped<T extends { group: string }>({ rows, cols, cells, rowClass, not
         <tbody key={g}>
           <tr className="g"><th colSpan={cols.length}>{g}</th></tr>
           {rows.filter((x) => x.group === g).map((x, i) => (
-            <tr key={i} className={rowClass(x)} {...(note?.(x) ? tip(note(x)) : {})}>
+            <tr key={i} className={`${rowClass(x)}${mine && g === mine ? " on" : ""}`} {...(note?.(x) ? tip(note(x)) : {})}>
               {cells(x).map((c, j) => <td key={j} className={j === 0 ? "num" : ""}>{c}{note?.(x) && j === cols.length - 1 && <Info className="wr-has-note" size={14} strokeWidth={1.5} aria-label={note(x)} />}</td>)}
             </tr>
           ))}

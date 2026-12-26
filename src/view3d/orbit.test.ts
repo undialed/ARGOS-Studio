@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import * as T from "three";
 import { dot, facets, V3 } from "./cube";
-import { axes, orbit, roll, step, toward, View } from "./orbit";
+import { axes, orbit, roll, step, toward, View, level } from "./orbit";
 
 const home: View = { yaw: -29.3, pitch: 16, roll: 0 };
 const facing = (v: View) => {
@@ -59,4 +59,20 @@ it("the left curved arrow turns the picture left: what was on top goes to the le
   const [right] = axes(roll(see("Front"), -1)), [other] = axes(roll(see("Front"), 1));
   expect(right[1]).toBeCloseTo(-1, 9);
   expect(other[1]).toBeCloseTo(1, 9);
+});
+it("a pull goes where it points on screen, also when the picture is rolled", () => {
+  const is = (v: Parameters<typeof level>[0], right: number, up: number, x: number, z: number) => {
+    const [a, b] = level(v, right, up);
+    expect(a).toBeCloseTo(x, 9);
+    expect(b).toBeCloseTo(z, 9);
+  };
+  const left = { yaw: 0, pitch: 0, roll: 0 };
+  is(left, 50, 0, 1, 0); // toward the rear
+  is(left, 0, 50, 0, -1); // away from you
+  is({ ...left, roll: 90 }, 0, 50, -1, 0); // the picture lies on its side
+  is({ yaw: -90, pitch: 0, roll: 0 }, 0, 50, 1, 0); // from the front, away is the rear
+  for (const roll of [0, 90, 180, -90]) { // screen right is the part of the camera's right that is level
+    const v = { yaw: 33, pitch: 0, roll }, [r] = axes(v), n = Math.hypot(r[0], r[2]);
+    if (n > 0.5) is(v, 80, 0, r[0] / n, r[2] / n);
+  }
 });

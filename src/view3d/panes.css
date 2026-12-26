@@ -13,3 +13,7 @@
 .pane span { position: absolute; top: 12px; left: 16px; font: 500 13px/16px var(--f-ui); color: var(--graphite); }
 .pane:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .pane:hover span { color: var(--ink); } }
+/* The cable you pull the robot with. */
+.pull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 3.6; stroke-linecap: round; }
+.pull circle { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
+.pull text { fill: var(--ink); stroke: #fff; stroke-width: 4; paint-order: stroke; stroke-linejoin: round; font: 500 16px var(--f-ui); font-variant-numeric: tabular-nums; }

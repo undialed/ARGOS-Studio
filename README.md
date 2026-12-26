@@ -10,9 +10,9 @@ A Mac app for ARGOS, a four-legged robot whose legs are driven by cables wound a
 
 [Download](https://github.com/undialed/ARGOS-Studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
 
-<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 14 degrees and recovers">
+<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 10 degrees and recovers">
 
-<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 14° and catches itself.</sub>
+<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 10° and catches itself.</sub>
 
 </div>
 
@@ -24,7 +24,7 @@ Drag the curve and the leg follows. Every point is checked against the motors' s
 <img src="docs/motion.png" width="100%" alt="The Motion screen: a leg in side view with an editable foot path, a timeline and motor speed graphs">
 
 ### Test it in simulation
-MuJoCo physics runs inside the app at 1,000 steps a second, with the real link lengths and the real knee linkage. Change the balance settings, the grip or the slope, push ARGOS from any side, and see how long it takes to recover.
+MuJoCo physics runs inside the app at 1,000 steps a second, with the real link lengths and the real knee linkage. Change the balance settings, the grip or the slope, and see how long ARGOS takes to recover from a push. Grab the robot and pull to push it any way you like, or use the four arrows.
 
 ### Program it in Python
 Open **Sequence** in Sim and write a Python program: walk, trot, crouch, thrust, lift a foot, choose your own leg order, or drive the feet with your own function. Play it there, or press **MuJoCo** to run the same file in desktop MuJoCo with the same robot and balance (needs [uv](https://docs.astral.sh/uv/)). Programs only run in simulation for now.
@@ -56,11 +56,11 @@ Run a small step test, compare it with the last one, and keep the better setting
 <table>
 <tr>
 <td width="50%"><img src="docs/wiring.png" alt="The Wiring screen: a Teensy wired to four CAN buses, twelve motors and an IMU"></td>
-<td width="50%"><img src="docs/live.png" alt="The Live screen: the 3D robot with its front left leg following measured joint positions"></td>
+<td width="50%"><img src="docs/live.png" alt="The Live screen: the 3D robot with its front left leg following measured joint positions and a cable plugged into its back"></td>
 </tr>
 <tr>
 <td valign="top"><b>Know every wire</b><br>Pick a part to see its pins. Swap one and the pin map, wire list and checks update with it.</td>
-<td valign="top"><b>Watch it live</b><br>The 3D robot follows the joint positions it reads over USB. Stop is always in the corner.</td>
+<td valign="top"><b>Watch it live</b><br>Drag the plug into the robot to connect. It then follows the joint positions it reads over USB. Stop is always in the corner.</td>
 </tr>
 </table>
 
@@ -74,8 +74,8 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 
 1. Download the `.dmg` from [Releases](https://github.com/undialed/ARGOS-Studio/releases/latest). It needs a Mac with Apple silicon.
 2. Drag ARGOS Studio to Applications and open it. macOS blocks the first launch because the app isn't notarized by Apple. Choose **Open Anyway** in System Settings > Privacy & Security.
-3. Open **Sim**, click the arrow at the top right for the controls, and press **Trot**. Set the step time to 0.5 s, then push it.
-4. To try the other screens, click the plug icon and pick **Demo**, a pretend robot.
+3. Open **Sim**, click the arrow at the top right for the controls, and press **Trot**. Set the step time to 0.5 s, then grab the robot and pull.
+4. To try the other screens, open **Live**, drag the plug into the robot and pick **Demo**, a pretend robot.
 
 ## Where it stands
 
