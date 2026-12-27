@@ -95,7 +95,7 @@ export const Editor = memo(({ api, name, text, onText, onRun, hidden, now = 0, b
     type("\n" + indent(el.value.slice(el.value.lastIndexOf("\n", el.selectionStart - 1) + 1, el.selectionStart)));
   };
   return (
-    <div className="seq-code" data-wide={wide} hidden={hidden} ref={box} onPointerDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); area.current?.focus(); } }}>
+    <div className="seq-code" data-wide={wide} hidden={hidden} ref={box} onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); area.current?.focus(); } }}>
       <div className="seq-page">
         <pre aria-hidden>{lines.map((l, i) => <Line key={i} pieces={l} now={now === i + 1} bad={bad === i + 1} />)}</pre>
         <textarea ref={area} aria-label={name} aria-invalid={bad > 0} aria-describedby="seq-say" value={text} wrap="off" spellCheck={false} autoCapitalize="off" autoCorrect="off"

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { decode, encode } from "./codec";
 import { crc32, prepare, validate } from "./path";
 import { Demo } from "./demo";
-import { gate, Link, released } from "./store";
+import { gate, Link, moving, released } from "./store";
 import { defaultPath } from "../gait/path";
 import { forward } from "../view3d/pose";
 import { legFK, thighRad, crankRad } from "../robot/kinematics";
@@ -355,5 +355,13 @@ it("can connect again when Stop arrives during an open that then fails", async (
   expect(link.get().error).toContain("port busy");
   await link.connect(demo);
   expect(link.get().ready).toBe(true);
+  await link.disconnect();
+});
+it("tells whether the robot moves", async () => {
+  const { link } = await connect(), s = link.get(), f = s.frame!;
+  expect(moving(s)).toBe(false);
+  expect(moving({ ...s, busy: "STEP" })).toBe(true);
+  expect(moving({ ...s, frame: { ...f, mode: "walk" } })).toBe(true);
+  expect(moving({ ...s, stopping: true, busy: "STEP" })).toBe(false);
   await link.disconnect();
 });

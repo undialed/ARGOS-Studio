@@ -59,6 +59,13 @@ export const confirmed = (f: Frame) =>
   f.joints.length === ids.length &&
   f.joints.every((j) => j.heartbeatFresh && j.state === 1 && j.disarm === "confirmed");
 export const released = (s: State) => !!(s.open && !s.stale && !s.stopping && s.frame && confirmed(s.frame));
+/** Whether the robot moves, or is about to. */
+export const moving = (s: State) =>
+  s.open &&
+  !s.stopping &&
+  (s.progress !== undefined ||
+    (!!s.busy && !["x", "GAINS", "s", "?", "f"].includes(s.busy)) ||
+    (!!s.frame && !["idle", "standing", "holding"].includes(s.frame.mode)));
 export function gate(f: Frame, verb: string) {
   if (f.joints.some((j) => j.disarm === "pending" || j.disarm === "failed"))
     return "waiting for idle confirmation";

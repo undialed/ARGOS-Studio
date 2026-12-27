@@ -1,119 +1,118 @@
 // Side-view drawing pieces. World units are mm in the leg frame (y up, +x = robot rear);
 // SVG y points down, so every y is negated at draw time.
-// The leg is drawn as matte white printed parts with metal bearings and orange capstan cable.
-// Link lengths and pivots are true to the model; part outlines are placeholders until the CAD.
-import { createContext, memo, ReactNode, useContext, useId, useMemo } from "react";
-import { Pose, reach } from "../robot/kinematics";
+// The leg is the CAD of the front left shoulder, seen from the outside: every outline comes from leg.cad.ts. The ab/adduction
+// drive is left out. Colours are the app's: matte white printed parts, steel bearings, orange capstan cable.
+import { createContext, memo, useContext, useId, useMemo } from "react";
+import { circles, hipTurns, kneeTurns, Pose, reach, vcross } from "../robot/kinematics";
+import { CABLE, Ink, Layer, LAYERS, Link, LINKS, PINION_R, PINS } from "./leg.cad";
+import { perLook, useLook } from "../themes";
 
 export const Y = (y: number) => -y;
 type Pt = { x: number; y: number };
-const mm = (p: Pt) => ({ x: p.x * 1000, y: p.y * 1000 });
 
 // Gradient ids must be unique per drawing: a hidden workspace's copy (display: none) paints nothing.
 const Ids = createContext("");
 const useFill = () => { const id = useContext(Ids); return (name: string) => `url(#${name}${id})`; };
 
-/** Outline of a tapered link lying along +x: two circles joined by their outer tangents. */
-function taper(L: number, r1: number, r2: number, x0 = 0) {
-  const s = (r1 - r2) / L, c = Math.sqrt(1 - s * s);
-  return `M${x0 + r1 * s} ${-r1 * c}L${x0 + L + r2 * s} ${-r2 * c}A${r2} ${r2} 0 0 1 ${x0 + L + r2 * s} ${r2 * c}L${x0 + r1 * s} ${r1 * c}A${r1} ${r1} 0 1 1 ${x0 + r1 * s} ${-r1 * c}Z`;
-}
-function along(a: Pt, b: Pt) {
-  const dx = b.x - a.x, dy = Y(b.y) - Y(a.y);
-  return { L: Math.hypot(dx, dy), t: `translate(${a.x} ${Y(a.y)}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})` };
-}
+/** Each material: facing you, leaning to the light, sideways, away from it. Then its edge, how wide that is in mm, and the fine line where a face breaks into its bevel. */
+type Paint = { tones: string[]; edge: string; width: number; crease?: string };
+const PAINT: Record<Ink, Paint> = {
+  print: { tones: ["#ffffff", "#ffffff", "#e9e9e4", "#d6d6d0"], edge: "#b4b4ae", width: 0.7, crease: "#d2d2cc" },
+  plate: { tones: ["#f5f5f2", "#ffffff", "#e6e6e1", "#d6d6d0"], edge: "#c3c3bd", width: 0.7, crease: "#d9d9d4" },
+  wheel: { tones: ["#ffffff", "#ffffff", "#e9e9e4", "#d6d6d0"], edge: "#b4b4ae", width: 0.7 },
+  steel: { tones: ["#d8d8d3", "#f0f0ec", "#c0c0ba", "#a6a6a0"], edge: "#8d8d88", width: 0.4 },
+  ball: { tones: ["#f2f2ee", "#ffffff", "#cfcfc9", "#a9a9a3"], edge: "#9a9a95", width: 0.3 },
+  dark: { tones: ["#4a4a46", "#6e6e6a", "#3b3b38", "#2b2b29"], edge: "#2b2b29", width: 0.4 },
+  bell: { tones: ["#4a4a46", "#6e6e6a", "#3b3b38", "#2f2f2c"], edge: "#2b2b29", width: 0.5 },
+  copper: { tones: ["#c26a3f", "#d98a62", "#a9572f", "#8f4726"], edge: "#7a3b1f", width: 0.3 },
+};
+/** `rim`: how much wider the cable's outline is, where a look has heavy ones. */
+const STYLE = perLook(({ leg }) => ({
+  paint: { ...PAINT, ...leg.paint } as Record<Ink, Paint>, wound: leg.wound ?? "#c9440f", rim: leg.rim,
+  inside: leg.inside ?? "#2f2f2c", // behind the windings, where you look into the motor
+  light: leg.light ?? ["#f0f0ec", "#ffffff", "#e9e9e4"], // across a part
+  shade: leg.shade ?? { fill: "var(--ink)", soft: 0.035, firm: 0.05, x: 1.5, y: 4 }, // what a raised part throws on the one behind it
+  raised: new Set(leg.raised ?? ["plate", "thigh", "pin1", "rodback", "crank", "shin", "rodfront", "front"]),
+}));
 
-/** One printed part, possibly made of several arms: shadow, edge, then face, so arms merge cleanly. */
-function Printed({ arms, children }: { arms: { a: Pt; b: Pt; r1: number; r2: number }[]; children?: ReactNode }) {
-  const fill = useFill();
-  const g = arms.map(({ a, b, r1, r2 }) => { const { L, t } = along(a, b); return { t, d: taper(L, r1, r2) }; });
+const DEG = 180 / Math.PI;
+type Hinges = Record<"O" | "K" | "C" | "R" | "F", Pt>;
+/** The hinges of the CAD for a foot position. Its crank and push rod are longer than in argos.yaml, which was measured on
+ *  the first version of the shoulder, so the drawing closes the linkage with the CAD's own lengths. */
+export function hinges(F: Pt): Hinges | null {
+  const O = { x: 0, y: 0 }, K = circles(O, LINKS.thigh, F, LINKS.shin).find((k) => vcross(F, k) > 0);
+  if (!K) return null;
+  const s = Math.atan2(F.y - K.y, F.x - K.x) + LINKS.offsetDeg / DEG;
+  const R = { x: K.x + LINKS.backArm * Math.cos(s), y: K.y + LINKS.backArm * Math.sin(s) }, d = Math.hypot(R.x, R.y);
+  // out of its reach the crank just points at the rod
+  const C = circles(O, LINKS.crank, R, LINKS.rod).find((c) => vcross(R, c) > 0) ?? { x: (R.x * LINKS.crank) / d, y: (R.y * LINKS.crank) / d };
+  return { O, K, C, R, F };
+}
+/** From one hinge along the line to the next. */
+const along = (a: Pt, b: Pt) => `translate(${a.x} ${Y(a.y)}) rotate(${Math.atan2(Y(b.y) - Y(a.y), b.x - a.x) * DEG})`;
+
+/** One layer of the CAD. It never changes; only the group around it moves. */
+const Part = memo(function Part({ layer: { name, fill, tone, crease } }: { layer: Layer }) {
+  const url = useFill(), { paint, rim: heavy } = STYLE[useLook()]; // a heavy outline would swallow the cable, so there it goes on top
+  const rope = name === "thigh" ? <Cable d={CABLE} width={heavy ? 2.8 : 2.4} /> : name === "pin1" && <Cable d={`M${-PINION_R} 0a${PINION_R} ${PINION_R} 0 1 1 ${2 * PINION_R} 0a${PINION_R} ${PINION_R} 0 1 1 ${-2 * PINION_R} 0z`} width={heavy ? 2 : 1.1} />;
   return (
-    <g>
-      <g transform="translate(1.5 4)" fill="var(--ink)" stroke="var(--ink)" strokeLinejoin="round">
-        {g.map((p, i) => <path key={i} transform={p.t} d={p.d} opacity={0.035} strokeWidth={5} />)}
-        {g.map((p, i) => <path key={`b${i}`} transform={p.t} d={p.d} opacity={0.05} strokeWidth={1} />)}
-      </g>
-      {g.map((p, i) => <path key={i} transform={p.t} d={p.d} fill="none" stroke="#b9b9b3" strokeWidth={1.5} />)}
-      {g.map((p, i) => <path key={i} transform={p.t} d={p.d} fill={fill("pla")} />)}
-      {children}
+    <>
+      {!heavy && name === "thigh" && rope}
+      {fill.map(([m, d]) => <path key={m} d={d} fill={m === "print" ? url("pla") : paint[m].tones[0]} />)}
+      {tone.map(([m, t, d]) => paint[m].tones[t] && <path key={m + t} d={d} fill={paint[m].tones[t]} />)}
+      {!heavy && name === "pin1" && rope}
+      {crease && <path d={crease} fill="none" stroke={paint[fill[0][0]].crease ?? paint[fill[0][0]].edge} strokeWidth={0.35} />}
+      {fill.map(([m, d]) => <path key={m} d={d} fill="none" stroke={paint[m].edge} strokeWidth={paint[m].width} strokeLinejoin="round" />)}
+      {heavy && rope}
+    </>
+  );
+});
+function Cable({ d, width }: { d: string; width: number }) {
+  const { wound, rim = 0.8 } = STYLE[useLook()];
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={wound} strokeWidth={width + rim} /><path d={d} stroke="var(--capstan)" strokeWidth={width} />
     </g>
   );
 }
+const Shadow = memo(function Shadow({ d, soft, firm }: { d: string; soft: number; firm: number }) {
+  return <><path d={d} opacity={soft} strokeWidth={5} /><path d={d} opacity={firm} strokeWidth={1} /></>;
+});
 
-/** Lightening pocket cut into a printed link. */
-function Pocket({ a, b, from, to, r1, r2 }: { a: Pt; b: Pt; from: number; to: number; r1: number; r2: number }) {
-  const { L, t } = along(a, b);
-  return <path transform={t} d={taper(L * (to - from), r1, r2, L * from)} fill="#e3e3de" stroke="#c6c6c0" strokeWidth={0.7} />;
-}
-
-function Bearing({ p, r = 5.5 }: { p: Pt; r?: number }) {
-  const fill = useFill();
-  return (
-    <g transform={`translate(${p.x} ${Y(p.y)})`}>
-      <circle r={r} fill={fill("steel")} stroke="#8d8d88" strokeWidth={0.6} />
-      <circle r={r * 0.62} fill="none" stroke="#9a9a95" strokeWidth={0.6} />
-      <circle r={r * 0.4} fill="#3b3b38" />
-    </g>
-  );
+/** A dithered shadow. The screen stays where it is and only its outline moves: a turning screen is slow, and no printer has one. */
+function Screen({ d, t }: { d: string; t: string }) {
+  const id = useId().replace(/[^\w-]/g, "");
+  return <><clipPath id={id}><path d={d} transform={t} /></clipPath><rect x={-400} y={-300} width={800} height={800} stroke="none" clipPath={`url(#${id})`} /></>;
 }
 
 export const LegDrawing = memo(function LegDrawing({ pose, faded }: { pose: Pose | null; faded?: boolean }) {
-  const id = useId().replace(/[^\w-]/g, "");
-  const fill = (name: string) => `url(#${name}${id})`;
-  const O = { x: 0, y: 0 };
-  const P = pose && { K: mm(pose.K), C: mm(pose.C), R: mm(pose.R), F: mm(pose.F) };
-  const hipDeg = P ? along(O, P.K).t.match(/rotate\((.*)\)/)![1] : "0";
+  const id = useId().replace(/[^\w-]/g, ""), { light, inside, shade, raised } = STYLE[useLook()];
+  const h = pose && hinges({ x: pose.F.x * 1000, y: pose.F.y * 1000 });
+  /** Motors turn against their drums, as the cable makes them. */
+  const at = (on: Link): string | null => {
+    if (on === "frame") return "translate(0 0)";
+    if (on === "pin1" || on === "pin2") return `translate(${PINS[on].x} ${Y(PINS[on].y)}) rotate(${pose ? 360 * (on === "pin1" ? hipTurns(pose.qt) : kneeTurns(pose.qc)) : 0})`;
+    if (!h) return null;
+    return on === "thigh" ? along(h.O, h.K) : on === "crank" ? along(h.O, h.C) : on === "rod" ? along(h.C, h.R) : along(h.K, h.F);
+  };
   return (
     <Ids.Provider value={id}><g opacity={faded ? 0.35 : 1}>
       <defs>
         {/* light falls across each part; bounding box units so it follows the link */}
         <linearGradient id={`pla${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f0f0ec" /><stop offset="0.35" stopColor="#ffffff" /><stop offset="1" stopColor="#e9e9e4" />
-        </linearGradient>
-        <linearGradient id={`steel${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f7f7f5" /><stop offset="1" stopColor="#b4b4ae" />
-        </linearGradient>
-        <linearGradient id={`disc${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#e8e8e3" />
+          <stop offset="0" stopColor={light[0]} /><stop offset="0.35" stopColor={light[1]} /><stop offset="1" stopColor={light[2]} />
         </linearGradient>
       </defs>
-      {P && (
-        <>
-          <Printed arms={[{ a: O, b: P.C, r1: 11, r2: 8 }]} />
-          {/* pushrod: steel, with a rod end at each side */}
-          <g strokeLinecap="round">
-            <path d={`M${P.C.x} ${Y(P.C.y)}L${P.R.x} ${Y(P.R.y)}`} stroke="#83837e" strokeWidth={4.4} />
-            <path d={`M${P.C.x} ${Y(P.C.y)}L${P.R.x} ${Y(P.R.y)}`} stroke="#d2d2cd" strokeWidth={2.6} />
+      {Object.values(PINS).map((p) => <circle key={p.x} cx={p.x} cy={Y(p.y)} r={44} fill={inside} />)}
+      {LAYERS.map((l) => {
+        const t = at(l.on);
+        return t && (
+          <g key={l.name}>
+            {raised.has(l.name) && <g transform={`translate(${shade.x} ${shade.y})`} className="leg-shadow" fill={shade.fill} stroke={shade.fill} strokeLinejoin="round">{shade.soft > 0 ? <g transform={t}><Shadow d={l.shade} soft={shade.soft} firm={shade.firm} /></g> : <Screen d={l.shade} t={t} />}</g>}
+            <g transform={t}><Part layer={l} /></g>
           </g>
-          <Bearing p={P.C} r={5} />
-          <Printed arms={[{ a: P.K, b: P.R, r1: 13, r2: 8.5 }, { a: P.K, b: P.F, r1: 13, r2: 7 }]}>
-            <Pocket a={P.K} b={P.F} from={0.2} to={0.82} r1={5.5} r2={3} />
-          </Printed>
-          <Bearing p={P.R} r={5} />
-          {/* foot: rubber ball; the orange dot is the live foot position */}
-          <circle cx={P.F.x} cy={Y(P.F.y)} r={8.5} fill="#2b2b29" />
-          <Printed arms={[{ a: O, b: P.K, r1: 24, r2: 14 }]}>
-            <Pocket a={O} b={P.K} from={0.36} to={0.8} r1={8.5} r2={6} />
-          </Printed>
-          <Bearing p={P.K} r={7} />
-        </>
-      )}
-      {/* capstan drum: printed flanges with the cable wound between them */}
-      <g>
-        <circle cx={1.5} cy={4} r={38} fill="var(--ink)" opacity={0.05} />
-        <circle r={36} fill={fill("disc")} stroke="#b9b9b3" strokeWidth={0.8} />
-        <circle r={30} fill="none" stroke="#c9440f" strokeWidth={6.4} />
-        {[27.9, 30, 32.1].map((r) => <circle key={r} r={r} fill="none" stroke="var(--capstan)" strokeWidth={1.8} />)}
-        <circle r={26} fill={fill("disc")} stroke="#c6c6c0" strokeWidth={0.7} />
-        <g transform={`rotate(${hipDeg})`}>
-          {[0, 60, 120, 180, 240, 300].map((a) => (
-            <g key={a} transform={`rotate(${a}) translate(18.5 0)`}>
-              <circle r={2.5} fill={fill("steel")} stroke="#9a9a95" strokeWidth={0.5} /><circle r={1.1} fill="#4a4a46" />
-            </g>
-          ))}
-        </g>
-        <Bearing p={O} r={9.5} />
-      </g>
+        );
+      })}
     </g></Ids.Provider>
   );
 });
@@ -121,7 +120,7 @@ export const LegDrawing = memo(function LegDrawing({ pose, faded }: { pose: Pose
 /** 25 mm dots over the whole canvas. Each row is one line whose near-zero dashes draw as dots. */
 const DOT_ROWS = Array.from({ length: 241 }, (_, i) => `M-3000 ${Y(-3000 + i * 25)}H3000`).join("");
 export const DotGrid = memo(function DotGrid() {
-  return <path d={DOT_ROWS} fill="none" stroke="#b4b4ad" strokeWidth={1.5} strokeLinecap="round" strokeDasharray="0.01 24.99" pointerEvents="none" />;
+  return <path className="ge-dots" d={DOT_ROWS} fill="none" stroke="#b4b4ad" strokeWidth={1.5} strokeLinecap="round" strokeDasharray="0.01 24.99" pointerEvents="none" />;
 });
 
 /** Where the foot can go, as one smooth white field on the tinted canvas. Traced once from the
@@ -165,6 +164,6 @@ export const ReachField = memo(function ReachField() {
     return path;
   }, []);
   return (
-    <path d={d} fill="#fff" stroke="var(--rule)" strokeWidth={0.8} fillRule="evenodd" pointerEvents="none" />
+    <path className="ge-reach" d={d} fill="#fff" stroke="var(--rule)" strokeWidth={0.8} fillRule="evenodd" pointerEvents="none" />
   );
 });

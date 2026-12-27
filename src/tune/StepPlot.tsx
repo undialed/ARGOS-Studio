@@ -51,18 +51,18 @@ export function StepPlot({ run, compare, plan, onPlan }: { run?: Run; compare?: 
           onPointerLeave={() => setAt(null)}>
           {ticks.map((v) => (
             <g key={v}>
-              <line x1={PAD.left} x2={w - PAD.right} y1={Y(v)} y2={Y(v)} stroke="var(--rule-strong)" strokeWidth={v ? 0.5 : 1} />
+              <line className="plot-grid" x1={PAD.left} x2={w - PAD.right} y1={Y(v)} y2={Y(v)} stroke="var(--rule-strong)" strokeWidth={v ? 0.5 : 1} />
               <text x={PAD.left - 10} y={Y(v) + 4} textAnchor="end">{v.toFixed(Math.max(0, Math.min(5, -Math.floor(Math.log10(step)))))}</text>
             </g>
           ))}
           {[0, 200, 400, 600, 800, 1000, 1200].map((t) => (
             <text key={t} x={X(t)} y={h - PAD.bottom + 24} textAnchor={t === END ? "end" : "middle"}>{t}{t === END ? " ms" : ""}</text>
           ))}
-          {m && <rect x={X(m.at)} width={X(m.end) - X(m.at)} y={Math.min(Y(m.delta * (1 - BAND)), Y(m.delta * (1 + BAND)))}
+          {m && <rect className="plot-band" x={X(m.at)} width={X(m.end) - X(m.at)} y={Math.min(Y(m.delta * (1 - BAND)), Y(m.delta * (1 + BAND)))}
             height={Math.abs(Y(m.delta * (1 - BAND)) - Y(m.delta * (1 + BAND)))} fill="var(--ink)" opacity={0.07} />}
           {compare && <path d={line(compare)} fill="none" stroke="#a4a49e" strokeWidth={1.5} strokeLinejoin="round" />}
           {m && <path d={`M${X(0)} ${Y(0)}H${X(m.at)}V${Y(m.delta)}H${X(m.end)}V${Y(0)}H${X(END)}`} fill="none" stroke="var(--ink)" strokeWidth={1.5} />}
-          {run && <path d={line(run)} fill="none" stroke="var(--capstan)" strokeWidth={2} strokeLinejoin="round" />}
+          {run && <path key={run.id} className="plot-run" d={line(run)} fill="none" stroke="var(--capstan)" strokeWidth={2} strokeLinejoin="round" />}
           {plan !== undefined && onPlan && (() => {
             const from = m?.at ?? 100, to = m?.end ?? 600, y = Math.max(20, Math.min(h - 20, Y(plan)));
             return (

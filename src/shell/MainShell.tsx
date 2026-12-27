@@ -7,6 +7,7 @@ import { lastGait } from "../platform/host";
 import { Wiring } from "../wiring/Wiring";
 import { TipLayer, useTip } from "../ui/Tip";
 import { LinkStatus, Stop } from "./Connection";
+import { LookSwitch } from "./LookSwitch";
 import { Live } from "../live/Live";
 import { SimView } from "../sim/SimView";
 import { Tune } from "../tune/Tune";
@@ -50,6 +51,7 @@ export function MainShell() {
           {WORKSPACES.map((w) => <RailItem key={w.id} w={w} on={ws === w.id} go={(by) => { setGlide(by); setWs(w.id); }} />)}
         </div>
         <LinkStatus />
+        <LookSwitch />
       </nav>
       <header className="sb look" data-tauri-drag-region>
         {ws !== "motion" && ws !== "wiring" && <h1>{current.name}</h1>}

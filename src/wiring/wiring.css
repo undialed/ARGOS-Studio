@@ -39,17 +39,28 @@
 /* ---------- diagram ---------- */
 .wr-main { min-height: 0; min-width: 0; display: grid; gap: 12px; grid-template-rows: minmax(0, 1fr) auto; }
 .wr-main[data-tables="true"] { grid-template-rows: minmax(0, 1fr) minmax(220px, 40%); }
-.wr-diagram { position: relative; overflow: hidden; min-height: 0; border-radius: 16px; background: var(--paper-2); box-shadow: var(--lift); }
+.wr-diagram { --sheet: var(--paper-2); position: relative; overflow: hidden; min-height: 0; border-radius: 16px; background: var(--sheet); box-shadow: var(--lift); }
 .wr-canvas { position: absolute; inset: 24px 28px 28px; transform-origin: 0 0; transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
 .dg { display: block; width: 100%; height: 100%; }
 .dg text { pointer-events: none; }
+/* In a small picture the names stay 12 px on screen (--type is that size in the drawing). They stay level with their wires or keep
+   their distance from the part above, close up their gaps where the board is narrow, and never run off it. */
+.wr-canvas[data-small] .dg text { font-size: var(--type); transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+.wr-canvas[data-small] .t-row { --dy: calc((var(--type) - 12px) * 0.35); }
+.wr-canvas[data-small] .t-node { --dy: calc((var(--type) - 14px) * 0.15); }
+.wr-canvas[data-small] .t-under { --dy: calc((var(--type) - 13px) * 0.6); word-spacing: -0.2em; }
+.wr-canvas[data-small] .t-pin { letter-spacing: -0.1em; word-spacing: -0.55em; }
+.wr-canvas[data-small] .t-ctl { --dx: max(-8px, min(0px, 102px - var(--type) * 6)); letter-spacing: min(0px, (108px - var(--type) * 6) / 14); word-spacing: -0.2em; }
+.wr-canvas[data-small] .t-leg { --dx: min(0px, 54px - var(--type) * 3.3); }
+.wr-canvas[data-small="tiny"] .crowd { display: none; } /* what would run into a driver's number */
+.wr-canvas[data-small] .t-host { --dx: max(-10px, min(0px, 108px - var(--type) * 7)); }
 .wr-help { position: absolute; left: 12px; bottom: 12px; display: flex; }
 .look .wr-help .btn.ghost:hover { background: #fff; }
 .wr-key { display: flex; align-items: center; gap: 10px; min-height: 22px; }
 .lg { width: 20px; flex: none; }
 .lg.can { height: 6px; border-top: 2px solid var(--capstan); border-bottom: 2px solid var(--capstan); }
 .lg.logic { height: 2px; background: #b9b9b4; }
-.lg.term { width: 8px; height: 16px; margin: 0 6px; border-radius: 3px; background: repeating-linear-gradient(#fff 0 3px, #6e6e6a 3px 5px); }
+.lg.term { width: 8px; height: 16px; margin: 0 6px; border-radius: 3px; background: linear-gradient(#dcc094 3px, #6b3d1e 0 5px, #dcc094 0 6px, #c8322b 0 8px, #dcc094 0 9px, #6b3d1e 0 11px, #dcc094 0 13px, #c39a35 0 15px, #dcc094 0); }
 
 /* ---------- tables ---------- */
 .wr-tables { min-height: 0; border-radius: 16px; background: #fff; box-shadow: var(--lift); display: grid; grid-template-rows: 52px minmax(0, 1fr); overflow: hidden; }

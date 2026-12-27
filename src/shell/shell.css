@@ -28,7 +28,7 @@
 /* ---------- header ---------- */
 .sb { grid-area: sb; display: flex; align-items: center; padding: 0 72px 0 4px; }
 .sb h1 { margin: 0; font-size: 16px; font-weight: 500; pointer-events: none; }
-.stop-slot { position: absolute; top: 10px; right: 12px; z-index: 40; }
+.stop-slot { position: absolute; top: 10px; right: 12px; z-index: 43; } /* over everything, the change of look included */
 .stop {
   display: inline-flex; align-items: center; justify-content: center; height: 36px; width: 44px;
   border: 0; border-radius: 10px; background: var(--fault); color: #fff;
@@ -47,6 +47,13 @@
 
 .connection { position: relative; margin-top: auto; display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 18px; z-index: 35; }
 .look .connection .btn { position: relative; width: 44px; }
+/* the look switch, and the picture of the old look on the way to the new one: never in the way of a click */
+.look-switch { margin-top: 4px; }
+.look .look-switch .btn { width: 44px; }
+.look-still, .look-pen { position: fixed; inset: 0; pointer-events: none; }
+.look-still { overflow: hidden; contain: strict; will-change: transform; }
+.look-still, .look-still *, .look-still *::before, .look-still *::after { transition: none !important; }
+.look-pen { width: 100%; height: 100%; }
 .link-v { color: var(--graphite); font-size: 12px; white-space: nowrap; }
 .link-dot { position: absolute; top: 5px; right: 7px; width: 9px; height: 9px; border-radius: 5px; background: #fff; border: 2px solid var(--graphite); }
 .link-dot[data-on=true] { background: var(--capstan); border-color: #fff; }

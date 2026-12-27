@@ -10,18 +10,18 @@ A Mac app for ARGOS, a four-legged robot whose legs are driven by cables wound a
 
 [Download](https://github.com/undialed/ARGOS-Studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
 
-<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 10 degrees and recovers">
+<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 13 degrees and recovers">
 
-<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 10° and catches itself.</sub>
+<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 13° and catches itself in 1.2 s.</sub>
 
 </div>
 
 ## What it does
 
 ### Draw a step
-Drag the curve and the leg follows. Every point is checked against the motors' speed and the joints' reach, so a step the leg can't make is refused before it's sent.
+Drag the curve and the leg follows. Every point is checked against the motors' speed and the joints' reach, so a step the leg can't make is refused before it's sent. The leg is drawn from the CAD of the real shoulder.
 
-<img src="docs/motion.png" width="100%" alt="The Motion screen: a leg in side view with an editable foot path, a timeline and motor speed graphs">
+<img src="docs/motion.png" width="100%" alt="The Motion screen: the front left leg in side view, drawn from its CAD, with an editable foot path, a timeline and peak motor speeds">
 
 ### Test it in simulation
 MuJoCo physics runs inside the app at 1,000 steps a second, with the real link lengths and the real knee linkage. Change the balance settings, the grip or the slope, and see how long ARGOS takes to recover from a push. Grab the robot and pull to push it any way you like, or use the four arrows.
@@ -59,8 +59,18 @@ Run a small step test, compare it with the last one, and keep the better setting
 <td width="50%"><img src="docs/live.png" alt="The Live screen: the 3D robot with its front left leg following measured joint positions and a cable plugged into its back"></td>
 </tr>
 <tr>
-<td valign="top"><b>Know every wire</b><br>Pick a part to see its pins. Swap one and the pin map, wire list and checks update with it.</td>
+<td valign="top"><b>Know every wire</b><br>The parts are drawn in the colours of the real ones. Pick one to see its pins. Swap it and the pin map, wire list and checks update with it.</td>
 <td valign="top"><b>Watch it live</b><br>Drag the plug into the robot to connect. It then follows the joint positions it reads over USB. Stop is always in the corner.</td>
+</tr>
+</table>
+
+### Pick a look
+The icon at the foot of the sidebar swaps the original look and **Retro**. A ripple of small dots runs out from it, and each dot flips to the other look. With a robot or Demo connected the look changes at once, so what you click is always what you see.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/ripple.png" alt="The Sim screen halfway through the change: dots flip in rings from the original look to Retro"></td>
+<td width="50%"><img src="docs/retro.png" alt="The Sim screen in Retro: black and white pixels with orange details"></td>
 </tr>
 </table>
 
@@ -82,6 +92,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 > [!WARNING]
 > The app and its firmware have not been run on the real robot yet. Read [SAFETY.md](firmware/SAFETY.md) before you power any motor. Releasing the joints drops the leg.
 
+- Motion draws the newest shoulder, but the checks, Sim and the firmware still use the links of an earlier one: crank 90.2 and rod 120 mm, where the new ones are 100 and 125. Don't run the new shoulder on motors until those numbers are updated and measured.
 - Balance runs in Sim and in `firmware/argos_robot`, which is watch only and tested in simulation only.
 - Sim's body size and link masses are assumed until the STEP export and a weighed robot replace them.
 
@@ -102,6 +113,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 - `robot/argos.yaml` — robot description, the single source of truth. `npm run codegen` writes
   `src/robot/params.gen.ts` and `generated/argos_params.h` (same names as the sketch; not included by it yet).
 - `src/robot/kinematics.ts` — line-for-line port of `leg_model.h` (legIK/legFK, turn mappings).
+- `scripts/leg_from_cad.py` — draws the leg in Motion (`src/gait/leg.cad.ts`) from a STEP file of the shoulder, which is not in this repository.
 - `src/gait/` — gait path model (Bézier loop, arc-length timing), path check mirroring `checkStep()`,
   and the gait path editor (workspace 2 · Motion in the main window).
 - `src/wiring/` — workspace 5 · Wiring. `library.ts` is the parts list (each part marked verified or
@@ -110,7 +122,8 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
   Export writes a self-contained HTML sheet.
 - `src/ui/Tip.tsx` — hover tips, "More" disclosures. UI rule: show the essentials, put explanations in a tip or
   behind a click; errors and STOP always stay visible.
-- `src/shell/` — main window (status bar, workspace rail 1–5, workspace area).
+- `src/shell/` — main window (status bar, workspace rail 1–5, workspace area) and the change of look.
+- `src/themes/` — the two looks. `retro/` holds everything Retro draws its own way.
 - `firmware/argos_leg/` — Teensy firmware for one leg and its serial protocol (`PROTOCOL.md`). `bash firmware/test/run.sh`
   tests it on the Mac. Never uploaded; go through `SAFETY.md` first.
 - `firmware/argos_robot/` — whole-robot balance for the Teensy, the same controller as Sim. Watch only: it cannot move a
@@ -127,4 +140,4 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 ## License
 [MIT](LICENSE)
 
-The app also carries [Pyodide](https://pyodide.org) (MPL-2.0, with Python under the PSF license) and [MuJoCo](https://mujoco.org) (Apache-2.0), both unchanged. The app is set in [Victor Mono](https://rubjo.github.io/victor-mono/) (SIL Open Font License).
+The app also carries [Pyodide](https://pyodide.org) (MPL-2.0, with Python under the PSF license) and [MuJoCo](https://mujoco.org) (Apache-2.0), both unchanged. The app is set in [Victor Mono](https://rubjo.github.io/victor-mono/), and Retro in [Departure Mono](https://departuremono.com/) (both SIL Open Font License).

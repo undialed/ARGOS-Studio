@@ -1,17 +1,24 @@
 // Every icon in the app, drawn to sit beside Victor Mono: thin even stems, square ends, small feet, and a round dot like
 // the one on its i. 24 px grid. The dot turns orange when what it stands for is on (look.css).
 import type { ReactNode, SVGProps } from "react";
+import { useLook } from "../themes";
 
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 export type Icon = (p: IconProps) => ReactNode;
 type Dot = [x: number, y: number, r?: number];
 
-const draw = (d: string, ...dots: Dot[]): Icon => ({ size = 18, ...rest }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeMiterlimit={6} {...rest}>
+/** Retro's pixel drawings of these icons (themes/retro/icons.ts). */
+export const pixels = new Map<Icon, Icon>();
+
+const draw = (d: string, ...dots: Dot[]): Icon => function icon(props) {
+  const look = useLook(), other = look === "retro" && pixels.get(icon);
+  if (other) return other(props);
+  const { size = 18, ...rest } = props;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeMiterlimit={6} {...rest}>
     <path d={d} />
     {dots.map(([x, y, r = 2]) => <circle key={`${x} ${y}`} className="dot" cx={x} cy={y} r={r} />)}
-  </svg>
-);
+  </svg>;
+};
 
 // ---------- the five screens
 export const LiveIcon = draw("M3 14H7L10 4.5L13.5 19.5L15.5 14H17", [20, 14]);
@@ -57,6 +64,7 @@ export const ExternalLink = draw("M10 5H4.5V19.5H19V14M13.5 4.5H19.5V10.5M19.5 4
 export const Send = draw("M20.5 3.5L3.5 10.5L10.5 13.5L13.5 20.5ZM10.5 13.5L20.5 3.5");
 
 // ---------- looking around
+export const LookIcon = draw("M12 3.5A8.5 8.5 0 0 1 12 20.5A8.5 8.5 0 0 1 12 3.5ZM12.75 5.25h1.5v1.5h-1.5zM15.75 8.25h1.5v1.5h-1.5zM12.75 11.25h1.5v1.5h-1.5zM15.75 14.25h1.5v1.5h-1.5zM12.75 17.25h1.5v1.5h-1.5z"); // half plain, half pixels
 export const House = draw("M3.5 12L12 4L20.5 12M6.5 9.5V20.5H17.5V9.5", [12, 15]);
 export const Grid2x2 = draw("M4 4H20V20H4ZM12 4V20M4 12H20", [16, 16]);
 export const Move3d = draw("M9 12.5V4M11.5 15H20M7.3 16.7L3.5 20.5M6 7L9 4L12 7M17 12L20 15L17 18", [9, 15]);

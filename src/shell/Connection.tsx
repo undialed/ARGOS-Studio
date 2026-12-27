@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleStop, OctagonX, Plug, RotateCw, TriangleAlert, X } from "../ui/icons";
 import { IconBtn, TipWrap } from "../ui/Tip";
-import { fresh, link, released, useLink } from "../link/store";
+import { fresh, link, moving, released, useLink } from "../link/store";
 import { ports, Serial } from "../platform/serial";
 import { Demo } from "../link/demo";
 import { Joint } from "../link/codec";
+import { atStop } from "./change";
 
 const demo = new Demo();
 const icon = { size: 18, strokeWidth: 1.5, "aria-hidden": true } as const;
@@ -26,11 +27,25 @@ export function Stop() {
         if (!e.repeat) link.stop();
       }
     }
+    // On press, not release: holding the button or sliding off it must never delay a stop. It goes by where the pointer is, since a drag
+    // with another button, as in the 3D view, keeps all events to itself. A press during one has no pointerdown, only a mousedown; any
+    // other has both, at the same time. So no part of the app may cancel a pointerdown: that would take the mousedown away.
+    let at = -1;
+    function press(e: MouseEvent) {
+      if (e.button !== 0 || (pressed.current && e.timeStamp === at)) return;
+      at = e.timeStamp;
+      pressed.current = atStop(e);
+      if (pressed.current) void link.stop();
+    }
     const leave = () => void link.disconnect("Window closed");
     window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("mousedown", press, true);
     window.addEventListener("pagehide", leave);
     return () => {
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("mousedown", press, true);
       window.removeEventListener("pagehide", leave);
       if (link.get().open) leave();
     };
@@ -50,9 +65,7 @@ export function Stop() {
           aria-keyshortcuts="Control+Shift+."
           aria-description="Releases every joint. The leg drops."
           disabled={!s.open}
-          // On press, not release: holding the button or sliding off it must never delay a stop.
-          onPointerDown={(e) => { if (e.button === 0) { pressed.current = true; void link.stop(); } }}
-          onClick={(e) => { if (!e.detail || !pressed.current) void link.stop(); pressed.current = false; }} // a key press has no detail
+          onClick={(e) => { if (!e.detail || !pressed.current) void link.stop(); pressed.current = false; }} // for a key press, which has no detail, and for any press that was missed above
         >
           <OctagonX {...icon} size={20} strokeWidth={2} />
         </button>
@@ -106,12 +119,6 @@ export function LinkStatus() {
     };
   }, [menu]);
   const volts = f?.joints.find((j) => Number.isFinite(j.busV))?.busV;
-  const moving =
-    s.open &&
-    !s.stopping &&
-    (s.progress !== undefined ||
-      (s.busy && !["x", "GAINS", "s", "?", "f"].includes(s.busy)) ||
-      (f && !["idle", "standing", "holding"].includes(f.mode)));
   const showDisarm = s.stopping || f?.joints.some((j) => j.disarm !== "none");
   return (
     <div className="connection">
@@ -157,7 +164,7 @@ export function LinkStatus() {
         </div>
       )}
       </div>
-      {moving && (
+      {moving(s) && (
         <IconBtn kind="" name="End motion" tip="Requests a graceful stop. Walking eases to stand. Interrupted homing may hold or release joints." icon={CircleStop} onClick={() => void link.command(["x"]).catch(() => {})} />
       )}
       {s.open && (

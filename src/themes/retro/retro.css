@@ -1,0 +1,467 @@
+/* ARGOS on a 1-bit desktop: black ink on white, one orange spot ink for what is live or picked, red only for STOP
+   and faults. Square corners, two-pixel frames, hard shadows, dithers instead of greys. */
+.app[data-theme="retro"] {
+  --canvas: #fff; --paper: #fff; --paper-2: #fff;
+  --rule: #111; --rule-strong: #111;
+  --ink: #111; --graphite: #3d3d3b; --graphite-2: #5c5c59;
+  --capstan: #ff5a1f; --capstan-ink: #b23c00; --capstan-wash: #ffd9c7;
+  --signal: #111; --fault: #c8102e; --fault-wash: #fff;
+  --f-ui: "Departure Mono", ui-monospace, Menlo, monospace; --f-mono: var(--f-ui);
+  --lift: 0 0 0 2px #111, 4px 4px 0 2px #111;
+
+  /* the dither screens: a two-point checker, and thinner ones */
+  --g50: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 2px 2px;
+  --g25: conic-gradient(from 90deg at 1px 1px, #fff 0 75%, #111 0) 0 0 / 2px 2px;
+  --g12: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M0 0h1v1H0zM2 2h1v1H2z'/%3E%3C/svg%3E");
+  /* inside a window: a plotting grid, one dot every 16 px */
+  --grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M8 8h1v1H8z'/%3E%3C/svg%3E");
+  --dots: repeating-linear-gradient(90deg, #111 0 1px, transparent 1px 3px) left bottom / 100% 1px no-repeat; /* `border: dotted` spaces its dots differently in every cell */
+  font-synthesis: none; font-family: var(--f-ui); color: var(--ink); cursor: var(--cur-arrow), default;
+
+  & *, & *::before, & *::after { border-radius: 0 !important; }
+  & ::selection { background: #111; color: #fff; }
+  & :is(button, [role="button"], select, label, .dg-item, .rail-btn):not(:disabled) { cursor: var(--cur-point), pointer; }
+  & :focus-visible { outline: 2px dashed #111 !important; outline-offset: 2px !important; }
+  & .dg-item:focus-visible { outline-offset: 4px !important; }
+
+  /* ---------- scrollbars ---------- */
+  & ::-webkit-scrollbar { width: 14px; height: 14px; }
+  & ::-webkit-scrollbar-track { background: var(--g12); border-left: 2px solid #111; }
+  & ::-webkit-scrollbar-thumb { background: #fff; border: 2px solid #111; }
+  & ::-webkit-scrollbar-corner { background: #fff; }
+
+  /* ---------- type ---------- */
+  & .look { font-size: 13px; line-height: 20px; }
+  & .look .label { font-size: 12px; color: var(--graphite); }
+  & .look kbd { background: #fff; color: #111; border: 1px solid #111; box-shadow: 1px 1px 0 #111; line-height: 18px; }
+
+  /* ---------- pixel icons ---------- */
+  & svg.px { flex: none; }
+  & svg.px .dot { fill: currentColor; transition: none; }
+  & :is([aria-current], [aria-pressed="true"], [aria-expanded="true"]) > svg > .dot { fill: var(--capstan); }
+
+  /* ---------- keys: they travel into the page when pressed ---------- */
+  & .look .btn {
+    border: 2px solid #111; background: #fff; color: #111; box-shadow: 2px 2px 0 #111; font-size: 13px; font-weight: 400;
+    transition: none;
+  }
+  & .look .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+  & .look .btn.ghost { border-color: transparent; background: transparent; box-shadow: none; color: #111; }
+  & .look .btn.ghost:active:not(:disabled) { transform: translate(1px, 1px); }
+  & .look .btn:is([aria-pressed="true"], [aria-expanded="true"]) { background: #111; border-color: #111; color: #fff; }
+  & .look .btn:disabled { background: #fff; color: #767672; border-color: #767672; box-shadow: none; border-style: dotted; }
+  & .look .btn.ghost:disabled { border-color: transparent; color: #8a8a86; }
+  /* the default key: a second ring around it */
+  & .look .btn.primary { background: #111; border-color: #111; color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; margin: 2px; }
+  & .look .btn.primary:active:not(:disabled) { background: var(--capstan); color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
+  & .look .btn.primary:disabled { background: #fff; color: #5c5c58; border: 2px dotted #111; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) {
+    & .look .btn:hover:not(:disabled) { background: #111; border-color: #111; color: #fff; }
+    & .look .btn.primary:hover:not(:disabled) { background: #111; color: var(--capstan); }
+    & .look .btn.ghost:hover:not(:disabled) { background: #111; color: #fff; }
+  }
+
+  & .look .seg { padding: 0; gap: 0; border: 2px solid #111; background: #fff; box-shadow: 2px 2px 0 #111; }
+  & .look .seg button { background: #fff; color: #111; font-size: 13px; font-weight: 400; box-shadow: none; transition: none; }
+  & .look .seg button + button { border-left: 2px solid #111; }
+  & .look .seg button[aria-pressed="true"] { background: #111; color: #fff; box-shadow: none; }
+  & .look .seg button:disabled:not([aria-pressed="true"]) { color: #5c5c58; }
+  @media (hover: hover) and (pointer: fine) { & .look .seg button:hover:not([aria-pressed="true"], :disabled) { background: var(--g12); } }
+
+  /* ---------- text boxes ---------- */
+  & .look .field-in, & .seq-jump { background: #fff; border: 2px solid #111; box-shadow: inset 2px 2px 0 var(--graphite-2); cursor: text; }
+  & .look .field-in:focus-within { outline: 2px dashed #111; outline-offset: 2px; background: #fff; }
+  & .look .field-in :focus-visible { outline: none !important; }
+  & .look .field-in:has(input:disabled) { background: #fff; border: 2px dotted #111; box-shadow: none; }
+  & .look .field-in input:disabled { color: #52524f; }
+  & .look .field-u { color: var(--graphite); }
+  & input { caret-color: #111; }
+
+  /* ---------- frames: every panel is a window ---------- */
+  & .shell { background: #fff var(--g12); }
+  & .stage { box-shadow: var(--lift); background: #fff var(--grid); }
+
+  /* ---------- sidebar: a tool palette ---------- */
+  & .brand { width: 44px; justify-content: center; background: #fff; border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+  & .brand svg { shape-rendering: crispEdges; }
+  & .brand path { stroke-linecap: square; stroke-linejoin: miter; }
+  & .brand circle { r: 2.6px; }
+  & .rail-tabs { background: #fff; box-shadow: var(--lift); gap: 0; }
+  & .rail-btn { height: 44px; color: #111; transition: none; }
+  & .rail-btn + .rail-btn { border-top: 2px solid #111; }
+  & .rail-btn svg.px { width: 24px; height: 24px; }
+  & .rail-btn[aria-current] { color: #fff; }
+  & .rail-btn:active { transform: none; background: var(--g25); }
+  & .rail-btn:focus-visible { outline-offset: -4px !important; outline-color: currentColor !important; }
+  & .rail-tile { height: 44px; background: #111; box-shadow: none; visibility: hidden; }
+  & .rail-btn[aria-current] { background: #111; }
+  @media (hover: hover) and (pointer: fine) { & .rail-btn:hover:not([aria-current]) { background: var(--g25); color: #111; } }
+  @media (hover: hover) and (pointer: fine) { & .rail-btn:hover:not([aria-current]) svg.px { background: #fff; outline: 3px solid #fff; } }
+
+  & .link-v { color: #111; background: #fff; border: 1px solid #111; padding: 0 3px; }
+  & .look .connection .btn:not(:hover, [aria-expanded="true"]) { background: #fff; }
+  & .look .look-switch .btn:not(:hover) { background: #fff; border-color: #111; box-shadow: 2px 2px 0 #111; } /* the rail behind it is dotted */
+  & .link-dot { background: #fff; border: 2px solid #111; }
+  & .link-dot[data-on="true"] { background: var(--capstan); border-color: #111; }
+  & .port-pop { border: 2px solid #111; box-shadow: 4px 4px 0 #111; padding: 2px; }
+  & .port-pop div { color: var(--graphite); }
+  &:has(.port-pop) :is(.live-help, .ge-help, .wr-help) { visibility: hidden; } /* the menu needs their corner */
+  & .port-pop button:hover, & .port-pop button:focus-visible { background: #111; color: #fff; }
+
+  /* ---------- title bar ---------- */
+  /* a layer of its own for the cable behind the title, above the screen so the menus that hang from it show */
+  & :is(.sb, .wr-top, .ge-top) { position: relative; z-index: 5; }
+  & :is(.sb, .wr-top, .ge-top)::before {
+    content: ""; position: absolute; z-index: -1; left: 20px; right: 84px; top: 13px; height: 30px; pointer-events: none;
+    background: var(--twist) repeat-x left center;
+  }
+  & :is(.ge-top, .wr-top)::before { right: 100px; } /* both ends are tucked behind a box */
+  & .sb:empty::before { content: none; } /* Motion and Wiring bring their own bar */
+  & :is(.ge-top, .wr-top) { padding-right: 80px; }
+  & :is(.sb h1, .wr-top h1, .ge-name) { font-size: 16.5px; font-weight: 400; background: #fff; border: 2px solid #111; box-shadow: 3px 3px 0 #111; padding: 0 12px; line-height: 30px; height: 34px; }
+  & .wr-top { gap: 16px; }
+  & .wr-top .wr-tools, & .ge-actions { background: #fff; padding: 0 6px; height: 42px; align-items: center; margin-right: 8px; box-shadow: var(--lift); }
+  & .look .ge-actions .btn { height: 32px; min-height: 0; }
+  & .ge-top { gap: 16px; }
+  & .ge-name { margin-left: 0; box-shadow: 3px 3px 0 #111; }
+  & .ge-name:focus { outline: 2px dashed #111; outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { & .ge-name:hover:not(:focus) { text-decoration: underline; text-underline-offset: 5px; } }
+  & .ge-actions .tip-wrap:last-child { margin: 0 4px 0 8px; }
+
+  /* ---------- STOP: the one red thing, on a striped collar ---------- */
+  & .stop-slot { top: 5px; right: 8px; padding: 4px; border: 2px solid #111; background: repeating-linear-gradient(45deg, #111 0 5px, #fff 5px 10px); }
+  & .stop-slot .tip-wrap { display: flex; }
+  & .stop { position: relative; width: 52px; height: 34px; background: var(--fault); border: 2px solid #111; box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+  & .stop::before { content: ""; position: absolute; inset: -8px; } /* its striped frame works, too */
+  & .stop svg.px { width: 24px; height: 24px; }
+  & .stop:active:not(:disabled) { background: #111; }
+  & .stop:disabled { background: #fff; color: #a30d25; border-color: #a30d25; box-shadow: none; }
+  & .stop-slot:has(.stop:disabled) { background: #fff var(--g12); }
+  @media (hover: hover) and (pointer: fine) { & .stop:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #111, inset 0 0 0 4px #fff; } }
+
+  /* ---------- tooltips ---------- */
+  & .tip { background: #fff; color: #111; border: 2px solid #111; box-shadow: 3px 3px 0 #111; transition: none; font-size: 12px; line-height: 18px; }
+  & .tip .label, & .look.tip .label { color: var(--graphite); }
+  & .tip dt { color: var(--graphite); }
+  & .tip dd { font-size: 12px; }
+  & .tip p { color: #111; }
+  & .tip strong { font-weight: 400; background: #111; color: #fff; padding: 0 4px; margin: 0 -4px; }
+  & .tip .label { border-bottom: 1px solid #111; }
+  & .tip kbd { background: #fff; color: #111; }
+  & .info-dot { border: 2px solid #111; color: #111; line-height: 16px; font-size: 12px; box-shadow: 1px 1px 0 #111; }
+  @media (hover: hover) and (pointer: fine) { & .info-dot:hover { background: #111; color: #fff; } }
+  & .more-btn { color: #111; }
+  & .chev path { stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges; }
+  & .chev { transition: none; }
+
+  /* ---------- panels ---------- */
+  & .live-panel { box-shadow: var(--lift); }
+  & .live-panel section + section { border-top: 2px solid #111; }
+  & .live-panel h2 { display: flex; align-items: center; gap: 10px; font-size: 16.5px; font-weight: 400; }
+  & .live-panel h2::after { content: ""; flex: 1; height: 14px; background: var(--twist) repeat-x left center; }
+  & .sim-head { flex-wrap: nowrap; }
+  & .sim-head .tip-wrap { order: 1; }
+  & .sim-head strong { font-weight: 400; }
+  & .sim-head .seg { order: 3; margin-left: auto; }
+  & .live-state { color: #111; }
+  & .live-table > div > span { padding-bottom: 7px; background: var(--dots); align-self: stretch; }
+  & .live-table > div:last-child > span { padding-bottom: 0; background: none; }
+  & .live-table { row-gap: 10px; column-gap: 0; }
+  & .live-table .num { font-size: 13px; line-height: 20px; }
+  & .live-table > span { border-bottom: 2px solid #111; padding-bottom: 4px; align-self: stretch; }
+  & .live-table small { color: var(--graphite); }
+  & .home-check { border: 2px solid #111; outline: 2px solid #111; outline-offset: 2px; padding: 10px; margin-inline: 2px; }
+  & .home-check::before { content: ""; height: 10px; background: repeating-linear-gradient(45deg, #111 0 5px, #fff 5px 10px); border: 1px solid #111; }
+  & .home-check strong { font-weight: 400; }
+  & .home-check span { color: #111; }
+  & .home-check .btn { padding-inline: 6px; white-space: nowrap; }
+  & .live-help, & .live-caption, & .sim-fold { box-shadow: var(--lift); }
+  & .live-key { width: 10px; height: 10px; background: var(--capstan); box-shadow: 0 0 0 1px #111; }
+  & .live-key.ghost { background: var(--g25); }
+  & .tune-key-cmd { background: #111; }
+  & .soon { border: 2px solid #111; box-shadow: var(--lift); }
+  & .sim-fold[data-open="true"] { box-shadow: none; }
+  & .look .sim-fold .btn[aria-expanded="true"]:not(:hover) { background: transparent; border-color: transparent; color: #111; }
+  & .stage > svg:not(.plug-air), & .tune-dots { display: none; }
+
+  /* ---------- the four views ---------- */
+  & .view-host canvas, & .pane canvas { image-rendering: pixelated; }
+  & .view-main[data-panes="true"] { box-shadow: inset 0 0 0 2px #111; }
+  & .view-main[data-panes="false"] .view-host canvas { cursor: var(--cur-arrow), default; }
+  & .pane { border: 2px solid #111; box-shadow: 3px 3px 0 #111; background: #fff; cursor: var(--cur-point), pointer; }
+  & .pane span { top: 0; left: 0; padding: 4px 10px; background: #fff; border: solid #111; border-width: 0 2px 2px 0; color: #111; font-weight: 400; }
+  @media (hover: hover) and (pointer: fine) { & .pane:hover span { background: #111; color: #fff; } }
+
+  /* ---------- view cube ---------- */
+  & .cube path { stroke-linejoin: miter; transition: none; shape-rendering: crispEdges; }
+  & .cube-face path { fill: #fff; stroke: #111; stroke-width: 1.5; }
+  & .cube-edge path { fill: url(#r-g25); stroke: #111; stroke-width: 1.5; }
+  & .cube-corner path { fill: #111; stroke: #111; stroke-width: 1.5; }
+  & .cube-face text { font: 13px var(--f-ui); fill: #111; }
+  & .cube-arrow path { fill: #111; }
+  & .cube-arrow .cube-arc { fill: none; stroke: #111; stroke-width: 3; stroke-dasharray: 4 2; transition: none; }
+  & .cube-arrow .cube-hit { fill: none; }
+  & .cube [role="button"]:focus-visible path:not(.cube-hit) { stroke: var(--capstan); stroke-width: 3; }
+  @media (hover: hover) and (pointer: fine) {
+    & .cube-face:hover path, & .cube-edge:hover path, & .cube-corner:hover path { fill: var(--capstan); }
+    & .cube-arrow:hover path:not(.cube-arc, .cube-hit) { fill: var(--capstan); stroke: #111; }
+    & .cube-arrow:hover .cube-arc { stroke: var(--capstan); stroke-dasharray: none; stroke-width: 4; }
+  }
+  & .look .cube .btn.icon { width: 28px; height: 28px; background: #fff; border-color: #111; box-shadow: 2px 2px 0 #111; }
+  @media (hover: hover) and (pointer: fine) { & .look .cube .btn.icon:hover { background: #111; } }
+
+  /* four views: the cube stands clear of the robot, under the readings; a low window sets the readings closer and the cube smaller */
+  & .view-main[data-panes="true"] .cube { inset: auto auto calc(-100% + 112px) calc(200% + 92px); transform: none; transform-origin: bottom left; }
+  & .view-main[data-panes="true"] .cube .tip-wrap { right: 0; bottom: -4px; transform: none; transform-origin: bottom right; }
+  & .live:has(.home-check) .view-main[data-panes="true"] .cube { visibility: hidden; } /* the question needs its place */
+  @media (max-height: 779px) {
+    & .view-main[data-panes="true"] .cube { bottom: calc(-100% + 100px); left: calc(200% + 108px); transform: scale(0.78); }
+    & .view-main[data-panes="true"] .cube .tip-wrap { transform: scale(1.2); }
+    & .live:has(.view-main[data-panes="true"]) .live-table { row-gap: 3px; }
+    & .live:has(.view-main[data-panes="true"]) .live-panel section { padding-block: 12px 10px; }
+    & .live:has(.home-check):has(.view-main[data-panes="true"]) :is(.live-caption, .live-help) { visibility: hidden; } /* under the question */
+  }
+
+  /* ---------- cable, plug and drum ---------- */
+  & .cable { -webkit-mask: var(--cable-mask) repeat-x; mask: var(--cable-mask) repeat-x; }
+  /* the pixel drum turns a quarter at a time, so it stays sharp and you feel it click round */
+  & .range input::-webkit-slider-thumb { transform: rotate(round(calc(var(--v) * 1300deg), 90deg)); }
+  & .ts-head { transform: rotate(round(calc(var(--v) * 1440deg), 90deg)); }
+  & .cable { background: linear-gradient(to right, var(--wound, var(--capstan)) var(--cut), transparent var(--cut)), var(--g50); }
+  & .range .cable { --wound: #111; }
+  & .range:has(input:active) .cable, & .range:has(input:focus-visible) .cable { --wound: var(--capstan); }
+  @media (hover: hover) and (pointer: fine) { & .range:hover:not(:has(:disabled)) .cable { --wound: var(--capstan); } }
+  & .range input[type="range"] { cursor: var(--cur-open), grab; &:focus-visible { outline-offset: -1px !important; } }
+  & .range input[type="range"]:active { cursor: var(--cur-shut), grabbing; }
+  & .range input[type="range"]:disabled { cursor: var(--cur-arrow), default; opacity: 1; }
+  & .range:has(:disabled) { filter: grayscale(1); opacity: 0.45; }
+  & .range input::-webkit-slider-thumb, & .drum { image-rendering: pixelated; }
+  & .plug { cursor: var(--cur-open), grab; }
+  & .plug:active { cursor: var(--cur-shut), grabbing; }
+  & .plug[data-fixed="true"] { cursor: var(--cur-arrow), default; }
+  & .plug:focus-visible { outline: none !important; }
+  & .plug:focus-visible .plug-body { stroke: #111; stroke-width: 2; stroke-dasharray: 4 3; }
+  & .pull { shape-rendering: crispEdges; }
+  & .pull path:first-child { stroke: #111; }
+  & .pull circle { stroke: #111; }
+  & .pull text { font: 16.5px var(--f-ui); }
+
+  /* ---------- Sim ---------- */
+  & .sim-stats, & .seq-panel { box-shadow: var(--lift); }
+  & .sim-stat > span, & .tune-stat > span { color: var(--graphite); font-size: 12px; }
+  & .sim-stat strong, & .tune-stat strong { font-size: 16.5px; font-weight: 400; }
+  & .sim-stat small, & .tune-stat small { color: #6e6e6a; } /* the grey the hints speak of */
+  & .sim-trace svg { width: calc(100% - 40px); border-bottom: 2px solid #111; background: var(--g12); shape-rendering: crispEdges; }
+  & .sim-trace path { stroke: var(--capstan); }
+  & .sim-trace small { color: #111; }
+  & .sim-slide { line-height: 18px; }
+  & .sim-panel .seg.wide + .sim-slide { margin-top: 8px; }
+  & .sim-panel section { padding-block: 10px; gap: 5px; }
+  /* what the robot does stays in reach while the rest scrolls, and nothing slides under the fold arrow */
+  & .sim-panel section:first-child { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 2px solid #111; }
+  & .sim-panel section:nth-child(2) { border-top: 0; }
+  /* what Tab goes to stands clear of that, with its name */
+  & .sim-panel { scroll-padding-top: 132px; }
+  & .sim-panel:has(> section:first-child .sim-note) { scroll-padding-top: 178px; }
+  /* after a fall only one thing helps: start again */
+  & .look .sim-transport:has(> .tip-wrap:first-child > :disabled) > .tip-wrap:nth-child(2) > .btn:not(:disabled) { background: var(--capstan); border-color: #111; box-shadow: 2px 2px 0 #111; color: #111; }
+  & .sim-problems span, & .link-fault {
+    color: #a30d25; border: 2px solid var(--fault); box-shadow: 3px 3px 0 var(--fault);
+    background: repeating-linear-gradient(45deg, var(--fault) 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff;
+  }
+  & .sim-problems span { padding: 6px 12px 6px 17px; }
+  & .link-fault { padding-left: 17px; & span::first-letter { text-transform: uppercase; } }
+  & .link-problems > .link-fault { box-shadow: 3px 3px 0 var(--fault); }
+  & .link-problems { padding: 0 3px 3px 0; }
+  & .link-fault button { background: #fff; cursor: var(--cur-point), pointer; }
+  & .disarms { border: 2px solid #111; box-shadow: var(--lift); }
+  & .alerts { max-width: 400px; } /* its real width, so it stands in the middle */
+  @media (max-width: 1240px) { & .rail-tabs:has([aria-label="Wiring"][aria-current]) ~ .connection .alerts { left: calc(50% + 100px); } } /* clear of the setups */
+  & .sim-note { color: #a30d25; }
+  & .sim-burn { border-top: 2px solid #111; }
+
+  /* ---------- program editor ---------- */
+  & .seq-panel { --seq-orange: #b23c00; }
+  & .seq-panel header { background: #fff; }
+  & .seq-panel header strong { font-weight: 400; font-size: 16.5px; }
+  & .seq-code { border-block: 2px solid #111; cursor: text; }
+  & .seq-code:focus-within { outline: 3px solid var(--capstan); outline-offset: -3px; }
+  & .seq-page { background: linear-gradient(to right, transparent 33px, #111 33px 34px, transparent 34px); }
+  & .seq-code[data-wide="true"] .seq-page { background-size: 100% 100%; background-image: linear-gradient(to right, transparent 41px, #111 41px 42px, transparent 42px); }
+  & .seq-page pre, & .seq-page textarea { font: 13px/22px var(--f-ui); }
+  & .seq-page textarea { caret-color: #111; }
+  & .seq-page textarea::selection { background: rgba(17, 17, 17, 0.22); color: transparent; }
+  & .seq-line::before { color: var(--graphite); }
+  & .seq-line [data-kind="move"] { font-weight: 400; color: var(--seq-orange); }
+  & .seq-line [data-kind="word"] { font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  & .seq-line [data-kind="text"], & .seq-line [data-kind="note"] { color: var(--graphite-2); }
+  & .seq-line[data-now="true"], & .seq-line[data-now="true"]::before { background: var(--capstan); color: #111; }
+  & .seq-line[data-now="true"] span { color: #111; }
+  & .seq-line[data-bad="true"] { background: repeating-linear-gradient(45deg, var(--fault) 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; }
+  & .seq-panel footer p { color: #111; max-height: 36px; overflow: auto; } /* a long error scrolls, the code stays in sight */
+  & .seq-panel footer p[data-bad="true"] { color: #a30d25; }
+  & .seq-out { background: #fff; border: 1px dashed #111; }
+  & .seq-jump { -webkit-appearance: none; appearance: none; height: 32px; padding: 0 28px 0 10px; box-shadow: 2px 2px 0 #111; font: 13px var(--f-ui); color: #111; cursor: var(--cur-point), pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M0 0h9v1H8v1H7v1H6v1H5v1H4V4H3V3H2V2H1V1H0z'/%3E%3C/svg%3E") no-repeat right 9px center; }
+  & .seq-examples .btn[aria-pressed="true"] { background: #111; color: #fff; text-decoration: none; }
+  & .seq-panel .btn.ghost, & .seq-panel .seq-examples .btn { font-size: 13px; }
+  & .look .seq-play .btn.primary:not(:disabled, [data-playing="true"]) { background: var(--capstan); color: #111; }
+  & .seq-wait { animation: seq-turn 1s steps(8) infinite; }
+
+  /* ---------- Tune ---------- */
+  & .tune-stats { box-shadow: var(--lift); }
+  & .tune-stat + .tune-stat, & .tune-stats > .tip-wrap + .tip-wrap { border-left: 2px solid #111; }
+  & .tune-plot text { fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: miter; }
+  & .tune-plot path, & .tune-plot line { shape-rendering: crispEdges; }
+  & .tune-plot .plot-grid { stroke: #111; stroke-width: 1px; stroke-dasharray: 1 5; }
+  & .tune-plot .plot-band { fill: url(#r-g25); opacity: 0.6; }
+  & .tune-plot path[stroke="#a4a49e"] { stroke: #111; stroke-width: 1; stroke-dasharray: 2 3; }
+  & .tune-plot .tune-read { fill: #111; }
+  & .tune-plot circle:not(.tune-grip) { stroke-width: 2; }
+  & .tune-grip { fill: #fff; stroke: #111; stroke-width: 2; }
+  & .tune-plan { cursor: ns-resize; }
+  & .tune-plan:focus-visible { outline: none !important; }
+  & .tune-plan:focus-visible .tune-grip { stroke: var(--capstan); stroke-width: 4; }
+  /* a new test sweeps in from the left, as a chart recorder draws it */
+  & .tune-plot .plot-run { animation: retro-sweep 700ms steps(60); }
+  & .tune-note { color: #111; }
+  & .tune-note[data-bad="true"] { color: #a30d25; }
+  & .tune-runs li { position: relative; border: 2px solid transparent; }
+  & .tune-run > .num { display: block; padding-right: 64px; }
+  & .tune-runs li > .tip-wrap { position: absolute; top: 2px; right: 2px; &:has(+ .tip-wrap) { right: 34px; } }
+  & .look .tune-runs .btn.icon { width: 32px; height: 28px; min-height: 0; padding: 0; }
+  & .tune-runs li[data-on="true"] { background: #fff; border-color: #111; box-shadow: 2px 2px 0 #111; }
+  & .tune-run small { color: var(--graphite); }
+  & .tune-gains small { color: var(--graphite); }
+  & .tune-base strong { font-weight: 400; }
+
+  /* ---------- Motion ---------- */
+  & .ge-canvas { box-shadow: var(--lift); background: #fff var(--grid); cursor: var(--cur-open), grab; }
+  & .ge-canvas:active { cursor: var(--cur-shut), grabbing; }
+  & .ge-hit { cursor: move; }
+  & .ge-dots { display: none; }
+  & .ge-reach { stroke: #111; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  & .ge-wlabel, & .ge-size text { font-family: var(--f-ui); font-weight: 400; }
+  & .ge-size { stroke: #111; shape-rendering: crispEdges; }
+  & .ge-anchor { shape-rendering: crispEdges; }
+  & .ge-dir { background: #fff; border: 2px solid #111; box-shadow: 3px 3px 0 #111; padding: 2px 10px; color: #111; }
+  & :is(.ge-help, .wr-help) { background: #fff; box-shadow: var(--lift); padding: 4px; }
+  & .look :is(.ge-help, .wr-help) .btn.ghost:hover:not(:disabled) { background: #111; color: #fff; }
+  & .look .ge-help .btn.ghost[aria-pressed="true"] { background: #111; color: #fff; box-shadow: none; }
+  & .tip .key { font-size: 22px; line-height: 14px; } /* its sign is tiny in this face */
+  & .ge-notice { border: 2px solid #fff; box-shadow: 0 0 0 2px #111; transition: none; }
+  & .ge-insp { padding: 0 6px 6px 0; top: 12px; right: 6px; width: 258px; scroll-padding-bottom: 36px; } /* what Tab goes to stands clear of the strip below */
+  & .ge-insp section { border: 2px solid #111; box-shadow: 4px 4px 0 #111; }
+  & .ge-insp::after { content: ""; position: sticky; z-index: 1; bottom: -6px; height: 20px; margin-top: -28px; opacity: 0; pointer-events: none;
+    background: linear-gradient(#111, #111) bottom / 100% 2px no-repeat, var(--g25); -webkit-mask: linear-gradient(#0000 0 2px, #0008 2px 8px, #000 8px); mask: linear-gradient(#0000 0 2px, #0008 2px 8px, #000 8px);
+    animation: retro-more linear both; animation-timeline: scroll(); }
+  & .ge-h { font-weight: 400; font-size: 16.5px; }
+  & .ge-stats dt { color: var(--graphite); }
+  & .ge-stats dd.bad { color: #a30d25; text-decoration: underline wavy; }
+  & .ge-bad, & .ge-warn { border: 2px solid var(--fault); box-shadow: 3px 3px 0 var(--fault); background: repeating-linear-gradient(45deg, var(--fault) 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; padding-left: 19px; color: #a30d25; }
+  & .ge-warn { color: #111; border-color: #111; box-shadow: 3px 3px 0 #111; background: repeating-linear-gradient(45deg, #111 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; }
+  & .ge-bad b { font-weight: 400; background: #a30d25; color: #fff; padding: 0 4px; width: fit-content; }
+  & .ge-bottom { box-shadow: var(--lift); }
+  & .ts-play { background: #111; border: 2px solid #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; width: 40px; height: 40px; margin: 2px; transition: none; }
+  & .ts-play:active { transform: none; background: var(--capstan); color: #111; }
+  @media (hover: hover) and (pointer: fine) { & .ts-play:hover { background: #111; color: var(--capstan); } & .ts-play:active:hover { background: var(--capstan); color: #111; } }
+  & .ts-seg { gap: 0; }
+  & .ts-stance, & .ts-swing { border: 2px solid #111; }
+  /* a paper plate under the words, so they are never read through the dots */
+  & .ts-stance { background: linear-gradient(#fff, #fff) 6px 50% / 108px 22px no-repeat, var(--g12); }
+  & .ts-stance > .num, & .ts-stance { color: #111; }
+  & .ts-swing { background: #fff; color: #111; }
+  & .ts-split { margin: 0; width: 8px; background: #111; cursor: ew-resize; }
+  & .ts-bar { cursor: var(--cur-point), pointer; }
+  & .plot-svg { background: #fff; box-shadow: inset 0 0 0 2px #111; shape-rendering: crispEdges; }
+  /* This plot is stretched to its box, which would smear a dither. A dotted frame marks the stance and the limits. */
+  & .plot-svg rect { fill: none; stroke: #111; stroke-width: 1px; stroke-dasharray: 1 4; vector-effect: non-scaling-stroke; }
+  & .plot-axis, & .plot-legend { color: #111; }
+  & .plot-legend svg { shape-rendering: crispEdges; }
+  & .menu-pop { border: 2px solid #111; box-shadow: 4px 4px 0 #111; padding: 2px; transition: none; }
+  & .menu-pop button:hover, & .menu-pop button:focus-visible { background: #111; color: #fff; outline: none !important; }
+
+  /* ---------- Wiring ---------- */
+  & .wr-diagram { --sheet: #fff; box-shadow: var(--lift); background: #fff var(--grid); }
+  & .look .wr-setups { background: #fff; }
+  & .look .btn.wr-count { border-color: #111; background: #fff; color: #111; }
+  & .look .btn.wr-count.bad { color: #fff; border-color: #111; background: var(--fault); box-shadow: 2px 2px 0 #111; }
+  & .wr-info, & .wr-tables { box-shadow: var(--lift); }
+  & .wr-info-h { border-bottom: 2px solid #111; }
+  & .wr-part-name { font-weight: 400; }
+  & .wr-role, & .wr-card .hint { color: var(--graphite); }
+  & .dg text { font-family: var(--f-ui); font-weight: 400; }
+  & .dg { shape-rendering: crispEdges; }
+  & .wr-canvas:not([data-small]) .t-pin { word-spacing: -0.25em; } /* this face is wider: "18 · 19 · 2 · 3" keeps clear of the pads */
+  & .dg-trace { stroke: url(#r-spot); stroke-opacity: 1; }
+  /* what is not on the picked cable steps back to a dotted outline, without its small print */
+  & .dg-part[data-away="true"] { opacity: 1; }
+  & .dg-part[data-away="true"] :is(.fine, .gap) { display: none; }
+  & .dg-part[data-away="true"] :is(rect, circle, path):not([fill="transparent"]) { stroke: #111; stroke-width: 1px; stroke-dasharray: 1px 2px; vector-effect: non-scaling-stroke; }
+  & .dg-part[data-away="true"] :is(rect, circle, path[fill]:not([fill="none"])):not([fill="transparent"]) { fill: #fff; }
+  & .dg-part[data-away="true"] text { fill: #111; }
+  /* lines and names that lie on the hub board itself are white */
+  & .dg-part[data-away="true"] > text[fill="#ffffff"] { fill: #fff; }
+  & .dg-part[data-away="true"] > path[stroke="#ffffff"], & .dg-part[data-away="true"] path.on-hub { stroke: #fff; }
+  & .dg-ring { stroke-width: 3; stroke-dasharray: 6 3; }
+  & .lg.logic { background: #111; }
+  & .lg.term { border: 1px solid #111; }
+  & .wr-tables { grid-template-rows: 52px minmax(0, 1fr); }
+  & .wr-tabs { gap: 0; background: #fff; }
+  & .wr-tabs button { color: #111; font-weight: 400; border: 2px solid transparent; transition: none; }
+  & .wr-tabs button[aria-expanded="true"] { background: #111; color: #fff; }
+  @media (hover: hover) and (pointer: fine) { & .wr-tabs button:hover:not([aria-expanded="true"]) { background: #fff; border-color: #111; } }
+  & .wr-table th, & .wr-table td { border-bottom: 0; }
+  & .wr-table td { background: var(--dots); }
+  & .wr-table thead th { color: #111; background: #fff; box-shadow: inset 0 2px #111, inset 0 -2px #111; } /* shadows: borders would scroll away under a head that stays */
+  & .wr-table tr.g th { font-weight: 400; border-bottom: 2px solid #111; }
+  & .wr-table tr.on td { background: #fff; box-shadow: inset 0 -3px 0 var(--capstan); }
+  & .wr-table tr.on td:first-child { box-shadow: inset 8px 0 0 var(--capstan), inset 0 -3px 0 var(--capstan); }
+  & .wr-on { font-weight: 400; background: #111; color: #fff; padding: 0 4px; }
+  & .wr-has-note { color: #111; }
+  & .wr-table tr.bad td { color: #a30d25; background: #fff; }
+  & .wr-table tr.bad td:first-child { background: repeating-linear-gradient(45deg, var(--fault) 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; }
+  @media (hover: hover) and (pointer: fine) { & .wr-table tbody tr:not(.g, .bad, .on):hover td { background: #fff; box-shadow: inset 0 -2px 0 #111; } }
+  & .wr-chk { background: #fff; border: 2px solid #111; }
+  & .wr-chk b { font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+  & .wr-chk.error { color: #a30d25; border-color: var(--fault); box-shadow: none; background: repeating-linear-gradient(45deg, var(--fault) 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; padding-left: 19px; }
+  & .wr-chk.warn { background: repeating-linear-gradient(45deg, #111 0 3px, #fff 3px 6px) left / 9px 100% no-repeat #fff; padding-left: 19px; }
+  & .wr-scrim { background: var(--g50); transition: none; }
+  & .wr-scrim[data-open="true"] { opacity: 0.25; }
+  & .wr-drawer { box-shadow: var(--lift); transition: transform 180ms steps(6); }
+  & .wr-drawer-h { border-bottom: 2px solid #111; }
+  & .wr-drawer-h h2 { font-weight: 400; font-size: 16.5px; }
+  & .wr-drawer-f { border-top: 2px solid #111; }
+  & .wr-alts { padding-top: 10px; } /* the picked one keeps clear of the title bar */
+  & .wr-alt { border: 2px solid transparent; transition: none; }
+  & .wr-alt[aria-checked="true"] { background: #fff; border-color: #111; box-shadow: 3px 3px 0 var(--capstan); }
+  & .wr-alt-name { font-weight: 400; }
+  & .wr-alt-sum { color: var(--graphite); }
+  @media (hover: hover) and (pointer: fine) { & .wr-alt:hover:not([aria-checked="true"]) { background: var(--g12); } }
+  & .wr-d.removed, & .wr-d s { color: var(--graphite); }
+  & .wr-toast { border: 2px solid #fff; box-shadow: 0 0 0 2px #111; transition: none; }
+
+  /* ---------- windows arrive in steps, not glides ---------- */
+  /* ink has no half tones, so a panel is pulled down like a blind, in steps, and never fades */
+  & :is(.live-in, .sim-panel, .seq-panel, .wr-info) { transition: none; animation: retro-blind 180ms steps(6); }
+  & .seq-panel { animation-name: retro-raise; }
+  & .plug-list { transition: transform 120ms steps(3); }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .tune-plot .plot-run { animation: none; }
+    & .range input::-webkit-slider-thumb, & .ts-head { transform: none; }
+    & :is(.live-in, .sim-panel, .seq-panel, .wr-info, .wr-drawer, .plug-list) { transition: none; animation: none; }
+    & .look .btn:active:not(:disabled) { transform: none; }
+    & .seq-wait { animation-duration: 4s; }
+  }
+
+  /* the wiring windows run to the rail: give their left edge room to show */
+  & .wr-main { margin-left: 2px; }
+  & .live-caption[data-panes="true"] { bottom: 76px; }
+  /* the width mark's number sits clear of the window edge */
+  & .ge-canvas text[text-anchor="middle"] { transform: translateY(-3px); }
+}
+@keyframes retro-sweep { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
+@keyframes retro-more { from, 97% { opacity: 1; } to { opacity: 0; } }
+@keyframes retro-blind { from { clip-path: inset(0 -8px 100% -8px); } to { clip-path: inset(0 -8px -8px -8px); } }
+@keyframes retro-raise { from { clip-path: inset(100% -8px 0 -8px); } to { clip-path: inset(0 -8px -8px -8px); } }

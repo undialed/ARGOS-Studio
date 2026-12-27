@@ -2,6 +2,7 @@
 // Plugged in, it leaves the rear of the robot, drops to the floor and trails away. Loose, it hangs in from the corner of the screen.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import type { Ink3d } from "../themes";
 
 export const SEAT = new T.Vector3(0.217, 0.004, 0); // middle of the plug when it sits in the socket, robot frame
 const N = 640, SIDES = 6; // samples along the cable, corners around one strand
@@ -17,29 +18,31 @@ const seated = (() => {
   return path.getSpacedPoints(N);
 })();
 
-function strand(color: number) {
-  const g = new T.BufferGeometry(), count = (N + 1) * SIDES, index: number[] = [];
-  g.setAttribute("position", new T.BufferAttribute(new Float32Array(count * 3), 3));
-  g.setAttribute("normal", new T.BufferAttribute(new Float32Array(count * 3), 3));
-  for (let i = 0; i < N; i++) for (let j = 0; j < SIDES; j++) {
-    const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES);
-    index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
-  }
-  g.setIndex(index);
-  const m = new T.Mesh(g, new T.MeshStandardMaterial({ color, roughness: 0.65 }));
-  m.frustumCulled = false; // it changes shape every frame while it moves
-  return m;
-}
-function box(to: T.Group, color: number, [w, h, d]: number[], [x, y, z]: number[], r = 0.001) {
-  const m = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), new T.MeshStandardMaterial({ color, roughness: 0.65 }));
-  m.position.set(x, y, z);
-  to.add(m);
-}
-
 /** Where the loose plug is: its middle, the far end of the cable, the camera's axes, metres per screen px, and the droop. */
 export type Loose = { plug: T.Vector3; end: T.Vector3; right: T.Vector3; up: T.Vector3; out: T.Vector3; px: number; sag: number };
 
-export function lead() {
+export function lead(ink: Ink3d | null) {
+  const paint = (color: number) => ink?.material(color) ?? new T.MeshStandardMaterial({ color, roughness: 0.65 });
+  function strand(color: number) {
+    const g = new T.BufferGeometry(), count = (N + 1) * SIDES, index: number[] = [];
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(count * 3), 3));
+    g.setAttribute("normal", new T.BufferAttribute(new Float32Array(count * 3), 3));
+    for (let i = 0; i < N; i++) for (let j = 0; j < SIDES; j++) {
+      const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES);
+      index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+    }
+    g.setIndex(index);
+    const m = new T.Mesh(g, paint(color));
+    m.frustumCulled = false; // it changes shape every frame while it moves
+    return m;
+  }
+  function box(to: T.Group, color: number, [w, h, d]: number[], [x, y, z]: number[], r = 0.001) {
+    const m = new T.Mesh(ink ? new T.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, r), paint(color));
+    m.position.set(x, y, z);
+    ink?.outline(m);
+    to.add(m);
+  }
+
   const root = new T.Group(), plug = new T.Group(), socket = new T.Group(), pair = [strand(0xc2410c), strand(0xff5a1f)];
   root.add(plug, socket, ...pair);
   box(socket, 0x1b1b1a, [0.02, 0.04, 0.03], [0.188, SEAT.y, 0], 0.004);

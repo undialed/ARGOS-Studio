@@ -10,6 +10,7 @@ import {
 } from "./path";
 import { checkPath, CheckResult } from "./check";
 import { DotGrid, LegDrawing, ReachField, Y } from "./draw";
+import { FOOT_R } from "./leg.cad";
 import { Fit, Viewport } from "./Viewport";
 import { ChartLine, Folder, Info, Icon, Keyboard, Maximize, OctagonX, Pause, Play, Radius, Redo2, TriangleAlert, Undo2 } from "../ui/icons";
 import { IconBtn, InfoDot, More, TipWrap, useOpen, useTip } from "../ui/Tip";
@@ -29,7 +30,7 @@ const SX = STAND.x * 1000, SY = STAND.y * 1000;
 const G = PARAMS.gait_limits;
 const snap = (v: number, s = 5) => Math.round(v / s) * s;
 /** The leg, its linkage and the step, with room for the panel on the right. */
-export const LEG_BOX: Fit = { x0: -150, x1: 150, y0: -305, y1: 100, right: 264 };
+export const LEG_BOX: Fit = { x0: -150, x1: 150, y0: -318, y1: 114, right: 264, under: [SY, 78] }; // the step length stands under the foot
 const same = (a: GaitPath, b: GaitPath) => JSON.stringify(a) === JSON.stringify(b);
 /** Commit a half-typed field now, while it still belongs to the selected point. */
 const leaveField = () => (document.activeElement as HTMLElement | null)?.blur();
@@ -288,7 +289,7 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
   const selIdx = path.anchors.findIndex((a) => a.id === sel);
   const selA = selIdx >= 0 ? path.anchors[selIdx] : null;
   const n = path.anchors.length;
-  const groundY = path.anchors[n - 1].y;
+  const groundY = path.anchors[n - 1].y - FOOT_R; // the path is the middle of the foot, the ground is under its sole
 
   return (
     <div className="ge look" hidden={!active}>
@@ -330,7 +331,7 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
               >
                 {showReach && <ReachField />}
                 <DotGrid />
-                {/* ground: the stance line */}
+                {/* the ground */}
                 <line x1={-3000} x2={3000} y1={Y(groundY)} y2={Y(groundY)} stroke="var(--rule-strong)" strokeWidth={px(1)} pointerEvents="none" />
                 <g pointerEvents="none"><LegDrawing pose={pose ?? legIK(STAND)} faded={!pose} /></g>
 
@@ -410,17 +411,17 @@ export function GaitEditor({ active = true, onPathChange }: { active?: boolean; 
             <span className="label">Editing</span>
             <dl>
               <dt>Move</dt><dd>drag a point</dd>
-              <dt>Bend</dt><dd>drag a blue handle</dd>
+              <dt>Bend</dt><dd>drag its handle</dd>
               <dt>Corner</dt><dd>⌥ drag a handle</dd>
               <dt>Add</dt><dd>double-click the path</dd>
-              <dt>Delete</dt><dd>⌫</dd>
+              <dt>Delete</dt><dd className="key">⌫</dd>
               <dt>Snap 5 mm</dt><dd>hold ⇧</dd>
               <dt>Zoom</dt><dd>pinch</dd>
             </dl>
           </>} />
           <InfoDot icon={Info} label="About this model" tip={<>
             <span className="label">About this model</span>
-            Link lengths are true; part shapes are placeholders until the CAD arrives.
+            Drawn from the CAD of the front left leg, without its ab/adduction drive.
             {PARAMS.known_gaps.map((g, k) => <p key={k}>{g}</p>)}
           </>} />
         </div>
@@ -475,7 +476,7 @@ function FileMenu({ items }: { items: [string, string, () => void][] }) {
 function Sizes({ path, check, px }: { path: GaitPath; check: CheckResult; px: (v: number) => number }) {
   const a = path.anchors[0], b = path.anchors[path.anchors.length - 1];
   const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), top = Math.max(...check.samples.map((s) => s.p.y));
-  const y = Y(Math.min(a.y, b.y)) + px(48), x = Math.max(x1, ...check.samples.map((s) => s.p.x)) + px(36), t = px(5);
+  const y = Y(Math.min(a.y, b.y)) + FOOT_R + px(20), x = Math.max(x1, ...check.samples.map((s) => s.p.x)) + px(36), t = px(5);
   return (
     <g className="ge-size" pointerEvents="none" strokeWidth={px(1)} fontSize={px(16)}>
       <path d={`M${x0} ${y}H${x1}M${x0} ${y - t}v${2 * t}M${x1} ${y - t}v${2 * t}`} />

@@ -5,7 +5,8 @@ import { ReactNode } from "react";
 import { Role, ROLE_LABEL } from "./library";
 import { Leg, Resolved } from "./resolve";
 import { useTip } from "../ui/Tip";
-import { C, CanCtrlArt, Chip, DriverArt, FONT, HostArt, ImuArt, MONO, MotorArt, PITCH, Resistor, TeensyArt, TransceiverArt, TwistedPair } from "./Art";
+import { Box, CanCtrlArt, DriverArt, FONT, HostArt, ImuArt, MONO, MotorArt, PITCH, Resistor, Shadow, Socket, TeensyArt, TransceiverArt, TwistedPair, USB_AT, USB_X, useInk } from "./Art";
+import { useCorner } from "../themes";
 
 const LEG: Record<Leg, string> = { FL: "Front left", FR: "Front right", RL: "Rear left", RR: "Rear right" };
 // ROW and the IMU offset are multiples of PITCH: each row centre falls midway between two pinholes.
@@ -17,7 +18,7 @@ export type Pick = { role: Role; bus?: number; at?: number };
 export function Diagram({ r, picked, onSelect, errors }: {
   r: Resolved; picked: Pick | null; onSelect: (p: Pick) => void; errors: Set<Role>;
 }) {
-  const tip = useTip();
+  const tip = useTip(), C = useInk(), corner = useCorner();
   const s = r.setup, nb = r.buses.length;
   // Loose modules on 4 buses need room for the 4th CAN controller between the Teensy and T4.
   const wide = !s.hub && nb > 3, IF = wide ? 482 : 442, J0 = wide ? 630 : 610, CX = (TX + TW + IF - 48) / 2;
@@ -31,6 +32,8 @@ export function Diagram({ r, picked, onSelect, errors }: {
   /** The IMU gets one wire per pin; the CAN boards get a pair. */
   const imuD = pinRows("IMU").map((_, k) => (k - 1.5) * PITCH);
   const uart = pinRows("Host").length > 0;
+  /** USB cable: out of the host's socket, up and over, into the Teensy's. */
+  const usbY = FIRST + USB_AT[host.id], usbX = HOST_X + USB_X, up = 150, over = TX + TW / 2;
   const chipName = (i: number) => (s.hub ? `U${4 + i}` : `T${i + 1}`);
 
   const selected = picked?.role;
@@ -55,10 +58,10 @@ export function Diagram({ r, picked, onSelect, errors }: {
     <g transform={`translate(${x} ${y})`}><circle r={9} fill={C.fault} stroke="#fff" strokeWidth={2} /><path d="M0 -4V1M0 4v0" stroke="#fff" strokeWidth={2} strokeLinecap="round" /></g>
   );
   const ring = (role: Role, w: number, h: number, rx: number, bus?: number, at?: number) => is(role, bus, at) &&
-    <rect className="dg-ring" x={-w / 2} y={-h / 2} width={w} height={h} rx={rx} fill="none" stroke={C.orange} strokeWidth={2.5} />;
-  const cap = (x: number, y: number, t: string, fill: string = C.ink) =>
-    <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={13} fill={fill}>{t}</text>;
-  const logic = s.hub ? "#a9a9a3" : C.grey;
+    <rect className="dg-ring" x={-w / 2} y={-h / 2} width={w} height={h} rx={corner(rx)} fill="none" stroke={C.orange} strokeWidth={2.5} />;
+  const cap = (x: number, y: number, t: string, fill: string = C.ink, where = "") =>
+    <text className={`t-under ${where}`} x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={13} fill={fill}>{t}</text>;
+  const logic = s.hub ? C.faint : C.grey;
   const pinTip = (title: string, g: string) => <><span className="label">{title}</span><dl>{pinRows(g).map((p) => <Dt key={p.pin} a={`Pin ${p.pin}`} b={p.fn} />)}</dl></>;
   const pinText = (y: number, g: string, title: string, at = D) => {
     const pins = pinRows(g).map((p) => p.pin);
@@ -66,7 +69,7 @@ export function Diagram({ r, picked, onSelect, errors }: {
       <g {...tip(pinTip(title, g))}>
         <rect x={16} y={y - 14} width={TW - 16} height={28} fill="transparent" />
         {pins.length > 0 && at.map((d) => <circle key={d} cx={TW - 6} cy={y + d} r={2.6} fill={C.steel} />)}
-        <text x={TW - 18} y={y + 4.5} textAnchor="end" fontFamily={MONO} fontSize={12} fill={C.white}>{compact(pins)}</text>
+        <text className="t-row t-pin" x={TW - 18} y={y + 4.5} textAnchor="end" fontFamily={MONO} fontSize={12} fill={C.white}>{compact(pins)}</text>
       </g>
     );
   };
@@ -75,29 +78,28 @@ export function Diagram({ r, picked, onSelect, errors }: {
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="dg" role="img" aria-label={`Wiring diagram, ${s.name}`}>
       {s.hub && (
         <g {...tip(<><span className="label">CAN hub PCB</span>Carries the Teensy, transceivers U4 to U7, the MCP2518FD and the Pi socket. These can't be swapped.</>)}>
-          <rect x={TX - 14} y={TOP - 14 + 3} width={IF + 62 - TX + 14} height={teensyH + 28} rx={12} fill={C.ink} opacity={0.12} />
-          <rect x={TX - 14} y={TOP - 14} width={IF + 62 - TX + 14} height={teensyH + 28} rx={12} fill={C.hub} />
-          <text x={IF + 44} y={TOP + teensyH - 2} textAnchor="end" fontFamily={FONT} fontSize={13} fill="#c9c9c4">CAN hub</text>
+          <Shadow x={TX - 14} y={TOP - 14} w={IF + 62 - TX + 14} h={teensyH + 28} r={12} />
+          <rect x={TX - 14} y={TOP - 14} width={IF + 62 - TX + 14} height={teensyH + 28} rx={corner(12)} fill={C.hub} stroke={C.line ?? "none"} strokeWidth={1.5} />
+          <text className="t-hub" x={IF + 44} y={TOP + teensyH - 2} textAnchor="end" fontFamily={FONT} fontSize={13} fill={C.white}>CAN hub</text>
         </g>
       )}
 
       {/* host */}
       <g className="dg-part" data-away={away("host")} fill="none" stroke={C.grey} strokeWidth={2} strokeLinecap="round">
-        {!uart && picked?.role === "host" && <path className="dg-trace" pathLength={1} d={`M${TX + TW / 2} 36V24Q${TX + TW / 2} 14 ${TX + TW / 2 - 10} 14H${HOST_X + 12}Q${HOST_X} 14 ${HOST_X} 26V${FIRST - 38}`} />}
-        {!uart && <path strokeWidth={4} d={`M${HOST_X} ${FIRST - 38}V26Q${HOST_X} 14 ${HOST_X + 12} 14H${TX + TW / 2 - 10}Q${TX + TW / 2} 14 ${TX + TW / 2} 24V36`} />}
+        {!uart && picked?.role === "host" && <path className="dg-trace" pathLength={1} d={`M${over} 34V26Q${over} 14 ${over - 12} 14H${up + 12}Q${up} 14 ${up} 26V${usbY - 12}Q${up} ${usbY} ${up - 12} ${usbY}H${usbX}`} />}
+        {!uart && <path strokeWidth={4} d={`M${usbX} ${usbY}H${up - 12}Q${up} ${usbY} ${up} ${usbY - 12}V26Q${up} 14 ${up + 12} 14H${over - 12}Q${over} 14 ${over} 26V34`} />}
+        {!uart && <><Box x={usbX + 4} y={usbY} w={11} h={8} fill="#2b2b2e" /><Box x={over} y={30} w={18} h={14} r={2} fill="#2b2b2e" /></>}
       </g>
       <g className="dg-part" data-away={away("host")}><g transform={`translate(${HOST_X} ${FIRST})`} {...item("host", <><span className="label">Host computer</span>{host.name}<p>{uart ? "UART through the hub's Pi socket, Teensy pins 7 and 8" : "Serial over USB"}</p></>)}>
         <HostArt id={host.id} />{ring("host", 126, 100, 10)}{mark("host", 54, -38)}
       </g>
-      {cap(HOST_X, FIRST + 66, host.name)}</g>
+      {cap(HOST_X, FIRST + 66, host.name, C.ink, "t-host")}</g>
 
       {/* controller */}
       <g transform={`translate(${TX} ${TOP})`}>
         <g {...item("controller", <><span className="label">Controller</span>{ctl.name}<p>{s.hub ? "Plugged into the hub" : "USB to the host"}</p></>)}>
-          <TeensyArt w={TW} h={teensyH}>
-            <Chip x={42} y={FIRST - TOP + 8} w={34} h={34} legs={6} />
-          </TeensyArt>
-          <text x={18} y={30} fontFamily={FONT} fontSize={14} fontWeight={500} fill={C.white}>{ctl.name}</text>
+          <TeensyArt w={TW} h={teensyH} x={42} chip={FIRST - TOP + 8} card={imu ? imuY - TOP - 35 : teensyH - 23} />
+          <text className="t-ctl" x={18} y={30} fontFamily={FONT} fontSize={14} fontWeight={500} fill={C.white}>{ctl.name}</text>
           <g transform={`translate(${TW / 2} ${teensyH / 2})`}>{ring("controller", TW + 12, teensyH + 12, 12)}</g>
         </g>
         {r.buses.map((b, i) => b.via !== "shared" && <g key={i}>{pinText(by(i) - TOP, `${b.leg} · ${b.name}`, `${LEG[b.leg]}, ${b.name}`)}</g>)}
@@ -125,7 +127,7 @@ export function Diagram({ r, picked, onSelect, errors }: {
             ))}
             {b.via === "shared"
               ? <TwistedPair pts={[[last + 20, y - ROW], [last + R + 14, y - ROW], [last + R + 14, y - ROW + 69], [J0 - 58, y - ROW + 69], [J0 - 58, y], [J0 - 20, y]]} />
-              : <TwistedPair pts={[[IF + (!s.hub ? 50 : b.via === "spi" ? 46 : 20), y], [J0 - 20, y]]} />}
+              : <TwistedPair pts={[[IF + (s.hub ? 62 : 50), y], [J0 - 20, y]]} />}
             {xs.slice(1).map((x, j) => <TwistedPair key={j} pts={[[xs[j] + 20, y], [x - 20, y]]} />)}
             {ended && (
               <g {...tip(<><span className="label">120 Ω, end of bus</span>{b.ends[1]}</>)}>
@@ -136,7 +138,7 @@ export function Diagram({ r, picked, onSelect, errors }: {
 
             {(b.via === "native" || (b.transceiver && !s.hub)) && (
               <g transform={`translate(${IF} ${y})`} {...item("transceiver", <><span className="label">{chipName(i)}, CAN transceiver</span>{b.transceiver!.name}{busInfo}</>, i)}>
-                {s.hub ? <><TransceiverArt bare /><text y={4.5} textAnchor="middle" fontFamily={FONT} fontSize={12} fill={C.white}>{chipName(i)}</text></> : <><TransceiverArt label={chipName(i)} /><Leads x={35.5} dy={6.5} /></>}
+                {s.hub ? <><TransceiverArt id={b.transceiver!.id} bare /><text className="t-row" y={4.5} textAnchor="middle" fontFamily={FONT} fontSize={12} fill={C.white}>{chipName(i)}</text></> : <><TransceiverArt id={b.transceiver!.id} label={chipName(i)} /><Leads x={35.5} dy={6.5} /></>}
                 {ring("transceiver", s.hub ? 54 : 108, s.hub ? 44 : 56, 10, i)}{mark("transceiver", s.hub ? 22 : 48, -22)}
               </g>
             )}
@@ -155,13 +157,14 @@ export function Diagram({ r, picked, onSelect, errors }: {
                 <CanCtrlArt id="no-canctrl" />{ring("canctrl", 108, 56, 10, i)}
               </g>
             )}
-            {cap(IF, y + (s.hub ? 38 : 42), LEG[b.leg], s.hub ? C.white : C.ink)}
+            {s.hub && b.via !== "shared" && <g pointerEvents="none">{D.map((d) => <path key={d} className="on-hub" d={`M${IF + (b.via === "spi" ? 46 : 20)} ${y + d / 2}H${IF + 54}`} stroke={C.orange} strokeWidth={1.75} />)}<Socket x={IF + 57} y={y} h={22} /></g>}
+            {cap(IF, y + (s.hub ? 38 : 42), LEG[b.leg], s.hub ? C.white : C.ink, s.hub ? "t-leg" : "")}
             {missing && <g transform={`translate(${IF + 74} ${y - 20})`} {...tip("120 Ω missing. Add one across CANH and CANL here")}><Resistor missing /></g>}
 
             {b.nodes.map((n, j) => (
               <g key={j}>
                 <g transform={`translate(${xs[j]} ${y})`} {...item("driver", <><span className="label">{LEG[b.leg]} {n.joint}</span>{r.parts.driver!.name}<dl><Dt a="Node" b={String(n.node)} /><Dt a="Bus" b={n.bus} /><Dt a="In" b={n.from} /><Dt a="Out" b={n.to} /><Dt a="120 Ω" b={n.term ? "on" : "off"} /></dl></>, i, j)}>
-                  <DriverArt id={r.parts.driver!.id}><text y={5} textAnchor="middle" fontFamily={MONO} fontSize={14} fontWeight={500} fill={C.white}>{n.node}</text></DriverArt>
+                  <DriverArt id={r.parts.driver!.id} node={n.node} />
                   {ring("driver", 56, 50, 9, i, j)}{i === 0 && j === 0 && mark("driver", 24, -22)}
                 </g>
                 {/* every leg is wired in the same order, so the first row names them all */}
@@ -176,9 +179,9 @@ export function Diagram({ r, picked, onSelect, errors }: {
         <g className="dg-part" data-away={away("imu")}>
           {picked?.role === "imu" && !s.hub && <path className="dg-trace" pathLength={1} style={{ strokeWidth: 48, strokeLinecap: "butt" }} d={`M${PIN_R} ${imuY}H${imuX - 22}`} />}
           <g transform={`translate(${imuX} ${imuY})`} {...item("imu", <><span className="label">IMU</span>{imu.name}<dl><Dt a="Address" b={imu.imu!.addr} /></dl></>)}>
-            <ImuArt />{ring("imu", 56, 56, 10)}{mark("imu", 22, -22)}
+            <ImuArt id={imu.id} />{ring("imu", 56, 56, 10)}{mark("imu", 22, -22)}
           </g>
-          <text x={imuX + 34} y={imuY + 4.5} fontFamily={FONT} fontSize={13} fill={C.ink}>IMU</text>
+          <text className="t-row" x={imuX + 34} y={imuY + 4.5} fontFamily={FONT} fontSize={13} fill={C.ink}>IMU</text>
         </g>
       )}
 
@@ -194,7 +197,11 @@ export function Diagram({ r, picked, onSelect, errors }: {
         )))}
         {imu && s.hub && picked?.role === "imu" && <path className="dg-trace" pathLength={1} style={{ strokeWidth: 48, strokeLinecap: "butt" }} d={`M${PIN_R} ${imuY}H${imuX - 22}`} />}
         {imu && imuD.map((d) => <Wire key={d} away={away("imu")} pts={[[PIN_R, imuY + d], [imuX - 16, imuY + d]]} stroke={logic} />)}
-        {imu && s.hub && imuD.map((d) => <path key={d} className="dg-part" data-away={away("imu")} d={`M${IF + 62} ${imuY + d}H${imuX - 22}`} stroke={C.grey} strokeWidth={1.75} />)}
+        {imu && s.hub && <g className="dg-part" data-away={away("imu")}>
+          {imuD.map((d) => <path key={d} d={`M${IF + 62} ${imuY + d}H${imuX - 22}`} stroke={C.grey} strokeWidth={1.75} />)}
+          {/* SDA and SCL leave by the Qwiic socket, INT and RST by the pin header */}
+          <Socket x={IF + 57} y={imuY - PITCH} h={2 * PITCH - 1} />{imuD.length > 2 && <Socket x={IF + 57} y={imuY + (imuD[2] + imuD[imuD.length - 1]) / 2} h={(imuD.length - 2) * PITCH - 1} loose />}
+        </g>}
         {/* Pi header pins 8 and 10 (GPIO14/15) to the hub */}
         {uart && picked?.role === "host" && <path className="dg-trace" pathLength={1} style={{ strokeLinejoin: "round" }}
           d={`M${TX + 6} ${TOP + 11.5 + PITCH / 2}H${HOST_X - 23.5}V${FIRST - 38}`} />}
@@ -216,21 +223,24 @@ const PIN_R = TX + TW - 6;
 
 /** A thin wire with a solder joint at each end; `open` leaves the far end plain, for a trace meeting a chip. */
 function Wire({ pts, stroke, open, away }: { pts: [number, number][]; stroke: string; open?: boolean; away?: boolean }) {
-  const ends = open ? pts.slice(0, 1) : [pts[0], pts[pts.length - 1]];
+  const C = useInk(), ends = open ? pts.slice(0, 1) : [pts[0], pts[pts.length - 1]];
   return (
     <g className="dg-part" data-away={away}>
       <path d={"M" + pts.map((p) => p.join(" ")).join("L")} fill="none" stroke={stroke} strokeWidth={1.75} strokeLinejoin="round" />
-      {ends.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r={2.6} fill={C.steel} />)}
+      {ends.map(([x, y]) => <circle key={`${x} ${y}`} className="fine" cx={x} cy={y} r={2.6} fill={C.steel} />)}
     </g>
   );
 }
 
 /** The two bus leads leaving their terminals and meeting where the twist starts. */
-const Leads = ({ x, dy }: { x: number; dy: number }) => (
-  <g fill="none" strokeWidth={2.2} strokeLinecap="round" pointerEvents="none">
-    {[C.orangeDark, C.orange].map((c, k) => <path key={c} d={`M${x} ${k ? dy : -dy}C${x + 7} ${k ? dy : -dy} 47 ${k ? 3 : -3} 51 0`} stroke={c} />)}
-  </g>
-);
+function Leads({ x, dy }: { x: number; dy: number }) {
+  const C = useInk();
+  return (
+    <g fill="none" strokeWidth={2.2} strokeLinecap="round" pointerEvents="none">
+      {[C.orangeDark, C.orange].map((c, k) => <path key={c} d={`M${x} ${k ? dy : -dy}C${x + 7} ${k ? dy : -dy} 47 ${k ? 3 : -3} 51 0`} stroke={c} />)}
+    </g>
+  );
+}
 
 /** 10, 11, 12, 13, 9 → "10–13 · 9" (runs of three or more). */
 function compact(pins: string[]) {

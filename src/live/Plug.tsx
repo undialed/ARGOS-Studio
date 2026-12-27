@@ -7,6 +7,7 @@ import { ports } from "../platform/serial";
 import { transport } from "../shell/Connection";
 import { useTip } from "../ui/Tip";
 import type { LeadApi } from "../view3d/RobotView";
+import { useCorner } from "../themes";
 
 type Spring = { x: number; v: number; to: number };
 const at = (x: number): Spring => ({ x, v: 0, to: x });
@@ -27,7 +28,7 @@ const REACH = 44; // px from the socket where the plug snaps in
 export type PlugApi = { port(x: number, y: number): void };
 
 export function Plug({ ref, lead }: { ref: RefObject<PlugApi | null>; lead: RefObject<LeadApi | null> }) {
-  const s = useLink(), tip = useTip()(s.open ? "Connected. Disconnect with the plug button in the sidebar." : <><strong>Connect</strong><br />Drag the plug into the robot</>);
+  const corner = useCorner(), s = useLink(), tip = useTip()(s.open ? "Connected. Disconnect with the plug button in the sidebar." : <><strong>Connect</strong><br />Drag the plug into the robot</>);
   const svg = useRef<SVGSVGElement>(null), plug = useRef<SVGGElement>(null), list = useRef<HTMLDivElement>(null);
   const [names, setNames] = useState<string[] | null>(null);
   const inside = s.open || s.connecting || !!names;
@@ -133,7 +134,7 @@ export function Plug({ ref, lead }: { ref: RefObject<PlugApi | null>; lead: RefO
           }}
           onPointerUp={() => drop(true)} onPointerCancel={() => drop(false)}>
           <rect x="-26" y="-26" width="56" height="52" fill="transparent" />
-          <rect className="plug-body" x="-17" y="-19" width="34" height="38" rx="9" />
+          <rect className="plug-body" x="-17" y="-19" width="34" height="38" rx={corner(9)} />
         </g>
       </svg>
       {!!names?.length && (

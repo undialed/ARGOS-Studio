@@ -2,6 +2,8 @@
 // checks are re-derived. A swap shows exactly what changes before you apply it.
 import { Roll } from "../ui/Roll";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { part, partsFor, Part, ROLE_LABEL, Role } from "./library";
 import { DEFAULT_PICKS, diff, Picks, resolve, SETUPS, SetupId, Check } from "./resolve";
 import { Diagram, Pick } from "./Diagram";
@@ -10,6 +12,7 @@ import { saveTextFile } from "../platform/host";
 import { IconBtn, InfoDot, More, useOpen, useTip } from "../ui/Tip";
 import { ArrowLeftRight, ArrowRight, Check as Tick, Info, OctagonX, Printer, RotateCcw, TriangleAlert, X } from "../ui/icons";
 import { ImuPinout, Thumb } from "./Art";
+import { InLook, useLook } from "../themes";
 import "./wiring.css";
 
 type Saved = { setup: SetupId; picks: Record<SetupId, Picks> };
@@ -32,7 +35,7 @@ function load(): Saved {
 type Tab = "pins" | "wires" | "nodes" | "checks";
 
 export function Wiring() {
-  const [saved, setSaved] = useState<Saved>(load);
+  const look = useLook(), [saved, setSaved] = useState<Saved>(load);
   const [picked, setPicked] = useState<Pick | null>(null);
   const [tab, setTab] = useState<Tab>("pins");
   const [tablesOpen, setTablesOpen] = useOpen("wiring.tables");
@@ -103,7 +106,7 @@ export function Wiring() {
     return () => window.removeEventListener("keydown", esc);
   }, [!pick, swapRole]);
   const main = useRef<HTMLElement>(null);
-  useEffect(() => { if (mine && tablesOpen) main.current?.querySelector("tr.on")?.scrollIntoView({ block: "nearest" }); }, [mine, pick?.at, tab, tablesOpen]);
+  useEffect(() => { if (mine && tablesOpen) main.current?.querySelector("tr.on")?.scrollIntoView({ block: "nearest" }); }, [mine, pick?.at, tab, tablesOpen, look]);
   // The picture moves over for the card, and only shrinks if it has to.
   useEffect(() => {
     const el = svgWrap.current!, svg = el.querySelector("svg")!;
@@ -111,6 +114,11 @@ export function Wiring() {
       const w = el.clientWidth, h = el.clientHeight, ratio = svg.viewBox.baseVal.width / svg.viewBox.baseVal.height;
       const wide = Math.min(w, h * ratio), room = w - 316, k = sel ? Math.min(1, room / wide) : 1;
       const x = sel ? Math.min(0, (room - wide * k) / 2 - ((w - wide) / 2) * k) : 0;
+      if (wide > 0 && k > 0) { // names keep their size when the picture gets small
+        const scale = (wide * k) / svg.viewBox.baseVal.width;
+        if (scale < 1) el.dataset.small = scale < 0.7 ? "tiny" : "yes"; else delete el.dataset.small;
+        el.style.setProperty("--type", `${Math.min(24, 12 / scale)}px`);
+      }
       el.style.transform = sel ? `translate(${x}px, ${(h * (1 - k)) / 2}px) scale(${k})` : "";
     };
     fit();
@@ -135,12 +143,8 @@ export function Wiring() {
   const isDefault = r.setup.roles.every((role) => r.parts[role]?.id === (DEFAULT_PICKS[setupId][role] ?? r.parts[role]?.id));
 
   const doExport = async () => {
-    const drawing = svgWrap.current?.querySelector("svg")?.cloneNode(true) as SVGElement | undefined;
-    drawing?.querySelectorAll(".dg-ring, .dg-trace").forEach((e) => e.remove()); // no on-screen selection on paper
-    drawing?.querySelectorAll("[data-away], [aria-pressed]").forEach((e) => { e.removeAttribute("data-away"); e.removeAttribute("aria-pressed"); });
-    const svg = drawing?.outerHTML ?? null;
     try {
-      const name = await saveTextFile(`argos-wiring-${setupId}.html`, sheetHtml(r, svg), "html", "Wiring sheet");
+      const name = await saveTextFile(`argos-wiring-${setupId}.html`, sheetHtml(r, onPaper(r, errorRoles)), "html", "Wiring sheet");
       if (name) setToast(`Saved ${name}`);
     } catch (e) { setToast(`Save failed: ${(e as Error).message}`); }
   };
@@ -277,6 +281,16 @@ export function Wiring() {
   );
 }
 
+/** The diagram for the printed sheet: always in the original look, with nothing picked and nothing to press. */
+function onPaper(r: ReturnType<typeof resolve>, errors: Set<Role>) {
+  const el = document.createElement("div"), root = createRoot(el);
+  flushSync(() => root.render(<InLook value="original"><Diagram r={r} picked={null} onSelect={() => {}} errors={errors} /></InLook>));
+  el.querySelectorAll(".dg-item").forEach((e) => { for (const a of ["role", "tabindex", "aria-pressed"]) e.removeAttribute(a); });
+  const svg = el.innerHTML;
+  root.unmount();
+  return svg;
+}
+
 function qty(role: Role, r: ReturnType<typeof resolve>) {
   const joints = r.setup.legs.length * r.setup.chain.length;
   if (role === "driver" || role === "motor") return joints;
@@ -294,7 +308,7 @@ function PartCard({ p, r, n, onHub, issues }: { p: Part; r: ReturnType<typeof re
       <p>{p.summary}</p>
       {im?.header && (
         <figure className="wr-pinout">
-          <ImuPinout header={im.header} to={{
+          <ImuPinout id={p.id} header={im.header} to={{
             [im.pins.vin]: "3.3V", [im.pins.gnd]: "GND", [im.pins.sda]: pad("I²C SDA"), [im.pins.scl]: pad("I²C SCL"),
             ...(im.pins.int && { [im.pins.int]: pad("IMU INT") }), ...(im.pins.rst && { [im.pins.rst]: pad("IMU RST") }),
           }} />

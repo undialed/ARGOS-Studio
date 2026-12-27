@@ -6,9 +6,11 @@ import { model, ModelProps } from "./model";
 import { axes, level, mix, near, orbit, View } from "./orbit";
 import { TipWrap } from "../ui/Tip";
 import { ViewCube } from "./ViewCube";
+import { perLook, useLook } from "../themes";
 import "./panes.css";
 
 const HOME: View = { yaw: -29.3, pitch: 16, roll: 0 };
+const INK = perLook((s) => s.view3d);
 const FOV = 44; // degrees, for views with a floor
 const FAR = 5; // m from the robot to a camera without perspective, so a long cable never reaches behind it
 const TURN = 320; // ms for a move started from the cube
@@ -40,6 +42,7 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
   const update = useRef<(p: ModelProps) => void>(undefined);
   const rig = useRef<Rig>(undefined);
   const small = useRef<(HTMLCanvasElement | null)[]>([]);
+  const look = useLook(), kept = useRef<{ view: View; zoom: number; target: T.Vector3; hand?: Lead }>(undefined); // for the scene of the next look
   const [view, setView] = useState(HOME);
   const [error, setError] = useState(false);
   const go = useCallback<Rig["go"]>((to, animate) => rig.current?.go(to, animate), []);
@@ -48,30 +51,32 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
   useLayoutEffect(() => {
     const el = host.current!;
     const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
+    const ink = INK[look], antialias = !ink, was = kept.current;
+    const context = canvas.getContext("webgl2", { alpha: true, antialias });
     if (!context) {
       setError(true);
       return;
     }
-    const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+    const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias });
     el.appendChild(canvas);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    setError(false); // it may have gone wrong in the look before
+    renderer.setPixelRatio(ink?.ratio ?? Math.min(window.devicePixelRatio, 2));
     // A floor needs perspective: without it there is no horizon and the floor fills every view.
     const scene = new T.Scene(), floor = !!props.ground;
     const camera = floor ? new T.PerspectiveCamera(FOV, 1, 0.01, 1000) : new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
-    let zoom = 1, half = 0.43, wide = 0.43; // half the height and width of the picture at the robot, m, before zoom
+    let zoom = was?.zoom ?? 1, half = 0.43, wide = 0.43; // half the height and width of the picture at the robot, m, before zoom
     /** Zooming out moves a perspective camera back, so the picture never gets a fisheye look. */
     const lens = () => {
       camera.zoom = floor ? Math.max(1, zoom) : zoom;
       camera.updateProjectionMatrix();
     };
     const distance = () => (floor ? half / Math.tan((FOV * Math.PI) / 360) / Math.min(1, zoom) : FAR);
-    const robot = model(),
+    const robot = model(ink),
       sun = new T.DirectionalLight(0xffffff, 2);
     sun.position.set(-0.6, 1, 0.8);
-    const wire = cable && lead();
+    const wire = cable && lead(ink);
     if (wire) scene.add(wire.root);
-    let hand: Lead | undefined, busy = false;
+    let hand = was?.hand, busy = false;
     /** Puts the cable where the hand or the socket has it. The loose end floats nearer than the robot, so nothing hides it. */
     const layCable = () => {
       const h = hooks.current;
@@ -86,26 +91,26 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
     if (cable) cable.api.current = { place(l) { hand = l; if (!busy) render(); } };
     scene.add(robot.root, robot.floor, new T.HemisphereLight(0xffffff, 0xd2d2ce, 1.7), sun);
     let raf = 0, drawn = [0, 0]; // drawn: canvas size, px
-    const render = () => {
-      if (raf || document.hidden || !el.clientWidth) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        if (document.hidden || !el.clientWidth) return;
-        if (wire) {
-          camera.updateMatrixWorld();
-          busy = true; // the plug may answer with a new place, which this frame still draws
-          hooks.current.onPort?.(...spot(SEAT));
-          busy = false;
-          layCable();
-        }
-        if (PANES.map(drawPane).some(Boolean)) {
-          renderer.setScissorTest(false);
-          renderer.setViewport(0, 0, drawn[0], drawn[1]);
-        }
-        renderer.render(scene, camera);
-        if (tug.id >= 0) drawRope();
-      });
+    const paint = () => {
+      raf = 0;
+      if (document.hidden || !el.clientWidth) return;
+      if (wire) {
+        camera.updateMatrixWorld();
+        busy = true; // the plug may answer with a new place, which this frame still draws
+        hooks.current.onPort?.(...spot(SEAT));
+        busy = false;
+        layCable();
+      }
+      if (PANES.map(drawPane).some(Boolean)) {
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, drawn[0], drawn[1]);
+      }
+      renderer.render(scene, camera);
+      if (tug.id >= 0) drawRope();
     };
+    const render = () => { if (!raf && !document.hidden && el.clientWidth) raf = requestAnimationFrame(paint); };
+    /** Drawn right now, because someone is about to copy the canvas: a 3D picture can only be read just after it was drawn. */
+    const now3d = () => { cancelAnimationFrame(raf); paint(); };
     /** Where a point on the body is on screen, px from this view's corner. */
     const spot = (local: T.Vector3): [number, number] => {
       const p = robot.root.localToWorld(local.clone()).project(camera), a = canvas.getBoundingClientRect(), b = el.getBoundingClientRect();
@@ -172,8 +177,8 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
       return true;
     };
     // ---- camera: `now` is drawn, `goal` is where a cube click is taking it
-    const middle = new T.Vector3(0, -0.085, 0), target = middle.clone();
-    let now = HOME, goal = HOME, turning = 0;
+    const middle = new T.Vector3(0, -0.085, 0), target = was?.target ?? middle.clone();
+    let now = was?.view ?? HOME, goal = now, turning = 0, land: (() => void) | undefined; // land: end a turn at once
     const place = () => {
       const [right, up, out] = axes(now).map((a) => new T.Vector3(...a));
       camera.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, out));
@@ -196,11 +201,14 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
         }
         place();
         if (t < 1) turning = requestAnimationFrame(tick);
+        else land = undefined;
       };
+      land = () => { now = to; if (recenter) { target.copy(middle); zoom = 1; } };
       tick();
     };
     const drag = (right: number, up: number) => {
       cancelAnimationFrame(turning);
+      land = undefined;
       now = goal = orbit(now, right, up);
       place();
     };
@@ -307,14 +315,18 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
     });
     resize.observe(el);
     if (stage) resize.observe(stage);
-    const lost = () => setError(true);
+    const lost = () => setError(true), back = () => { setError(false); render(); };
     canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", back);
     document.addEventListener("visibilitychange", render);
+    window.addEventListener("argos-still", now3d);
     update.current = (p) => {
       robot.update(p);
       render();
     };
     return () => {
+      land?.();
+      kept.current = { view: now, zoom, target, hand };
       cancelAnimationFrame(raf);
       cancelAnimationFrame(turning);
       cancelAnimationFrame(gliding);
@@ -323,11 +335,13 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
       if (cable) cable.api.current = null;
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", back);
       document.removeEventListener("visibilitychange", render);
+      window.removeEventListener("argos-still", now3d);
       scene.traverse((o) => {
-        if (o instanceof T.Mesh) {
+        if (o instanceof T.Mesh || o instanceof T.LineSegments) {
           o.geometry.dispose();
-          o.material.map?.dispose();
+          (o.material as T.MeshBasicMaterial).map?.dispose();
           o.material.dispose();
         }
       });
@@ -336,7 +350,7 @@ export function RobotView({ panes = false, pull, cable, onPort, ...props }: Mode
       canvas.remove();
       update.current = undefined;
     };
-  }, []);
+  }, [look]);
   useLayoutEffect(() => update.current?.(props));
   return (
     <>

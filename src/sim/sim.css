@@ -47,6 +47,9 @@
 .sim-push .btn.icon { width: 100%; }
 .sim-note { display: flex; gap: 6px; margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--fault); }
 .sim-burn { position: sticky; bottom: 0; background: #fff; }
+/* What Tab goes to shows with its name, and clear of the Burn row and a message in it. */
+.sim-panel { scroll-padding-top: 24px; }
+.sim-panel:has(.sim-burn) { scroll-padding-bottom: 124px; }
 .sim-burn .btn { width: 100%; justify-content: center; }
 .sim-burn .tip-wrap { display: flex; }
 .sim-burn p { margin: 0; font-size: 13px; line-height: 18px; color: var(--graphite); }

@@ -5,8 +5,9 @@ import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } 
 
 export type View = { cx: number; cy: number; scale: number }; // centre in world mm (y up), px per mm
 
-/** World box to keep in view (mm, y up), plus px kept clear on each side for floating panels. */
-export type Fit = { x0: number; x1: number; y0: number; y1: number; right?: number; pad?: number };
+/** World box to keep in view (mm, y up), plus px kept clear on each side for floating panels, and at least so many px
+    under a height, for what is written there. */
+export type Fit = { x0: number; x1: number; y0: number; y1: number; right?: number; pad?: number; under?: readonly [y: number, px: number] };
 
 export type ViewportApi = {
   toWorld: (clientX: number, clientY: number) => { x: number; y: number };
@@ -40,8 +41,9 @@ export function Viewport({
     const pad = fit.pad ?? 28, right = fit.right ?? 0;
     const w = Math.max(80, size.w - 2 * pad - right), h = Math.max(80, size.h - 2 * pad);
     const scale = Math.min(w / (fit.x1 - fit.x0), h / (fit.y1 - fit.y0), 3);
-    setView({ scale, cx: (fit.x0 + fit.x1) / 2 + right / 2 / scale, cy: (fit.y0 + fit.y1) / 2 });
-  }, [size, fit.x0, fit.x1, fit.y0, fit.y1, fit.right, fit.pad]);
+    const cy = (fit.y0 + fit.y1) / 2, short = fit.under ? Math.max(0, fit.under[1] - (size.h / 2 + (fit.under[0] - cy) * scale)) : 0;
+    setView({ scale, cx: (fit.x0 + fit.x1) / 2 + right / 2 / scale, cy: cy - short / scale });
+  }, [size, fit.x0, fit.x1, fit.y0, fit.y1, fit.right, fit.pad, fit.under]);
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
     const r = ref.current!.getBoundingClientRect();

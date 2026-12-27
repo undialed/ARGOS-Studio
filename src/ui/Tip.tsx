@@ -18,6 +18,7 @@ const Ctx = createContext<Bind>(() => ({ onMouseEnter() {}, onMouseLeave() {}, o
 export const useTip = () => useContext(Ctx);
 
 const DELAY = 350, GRACE = 300;
+const still = (e: { clientX: number; clientY: number }, p: { x: number; y: number } | null) => !!p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 4;
 
 export function TipLayer({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<TipState>(null);
@@ -26,6 +27,7 @@ export function TipLayer({ children }: { children: ReactNode }) {
   const shown = useRef(false);
   const anchor = useRef<Element>(null);
   const words = useRef<ReactNode>(null);
+  const pressed = useRef<{ x: number; y: number }>(null); // the last click, until the pointer moves away from it
 
   const show = useCallback((el: Element, content: ReactNode) => {
     clearTimeout(timer.current);
@@ -56,15 +58,31 @@ export function TipLayer({ children }: { children: ReactNode }) {
 
   // a click or key may remove the element under the pointer, so never leave a tip behind
   useEffect(() => {
-    window.addEventListener("pointerdown", hide, true);
+    const press = (e: PointerEvent) => { pressed.current = { x: e.clientX, y: e.clientY }; hide(); };
+    const move = (e: PointerEvent) => { if (!still(e, pressed.current)) pressed.current = null; };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointermove", move, true);
     window.addEventListener("keydown", hide, true);
     window.addEventListener("wheel", hide, { capture: true, passive: true });
     return () => {
-      window.removeEventListener("pointerdown", hide, true);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointermove", move, true);
       window.removeEventListener("keydown", hide, true);
       window.removeEventListener("wheel", hide, true);
     };
   }, [hide]);
+
+  // The second half of a double click belongs to what the first half pressed, not to what that put under the pointer.
+  useEffect(() => {
+    let first: Element | null = null;
+    const click = (e: MouseEvent) => {
+      const on = (e.target as Element).closest?.("button, a, input, select, summary, [role=button], [role=menuitem]") ?? null;
+      if (e.detail < 2) first = on;
+      else if (on && on !== first && !on.matches(".stop")) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener("click", click, true);
+    return () => window.removeEventListener("click", click, true);
+  }, []);
 
   // An item that goes away on its own never sends a mouse leave.
   useEffect(() => {
@@ -75,7 +93,12 @@ export function TipLayer({ children }: { children: ReactNode }) {
   }, [tip, hide]);
 
   const bind: Bind = useCallback((content) => ({
-    onMouseEnter: (e) => show(e.currentTarget, content),
+    onMouseEnter: (e) => {
+      // What a click just put under a still pointer was not pointed at: its tip would only cover what the click opened.
+      // A click on a "?" also comes by here, and does ask for its tip.
+      if (e.type === "mouseenter" && still(e, pressed.current)) return;
+      show(e.currentTarget, content);
+    },
     onMouseLeave: hide,
     onFocus: (e) => { if (e.currentTarget.matches(":focus-visible")) show(e.currentTarget, content); },
     onBlur: hide,
@@ -88,9 +111,15 @@ export function TipLayer({ children }: { children: ReactNode }) {
         <div role="tooltip" className={`tip look${tip.above ? " above" : ""}${tip.side ? " side" : ""}${tip.instant ? " instant" : ""}`}
           style={{ left: tip.x, top: tip.y }}
           ref={(el) => {
+            if (!el) return;
             // Centered on its item, but never past the window edge.
-            const half = (el?.offsetWidth ?? 0) / 2 + 8;
-            if (el && !tip.side) el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, tip.x))}px`;
+            const half = el.offsetWidth / 2 + 8, tall = el.offsetHeight, room = window.innerHeight - 8, rest = tip.side ? -tall / 2 : tip.above ? -tall : 0; // what its transform moves it by
+            const from = anchor.current?.closest(".work")?.getBoundingClientRect().left ?? 0; // nor over the sidebar
+            if (!tip.side) el.style.left = `${Math.max(from + half, Math.min(window.innerWidth - half, tip.x))}px`;
+            // A tall one goes where there is room for all of it: over its item, or else a little higher or lower.
+            const over = (anchor.current?.getBoundingClientRect().top ?? 0) - 8 - tall;
+            const top = !tip.side && tip.y + rest + tall > room && over >= 8 ? over : tip.y + rest;
+            el.style.top = `${Math.max(8, Math.min(room - tall, top)) - rest}px`;
           }}>
           {tip.content}
         </div>
