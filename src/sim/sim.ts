@@ -297,7 +297,7 @@ export class Sim {
       y += this.lean[i];
       const long = -Math.hypot(y, z), r = reach({ x, y: long });
       const W = b.on ? (b.support * this.robot.mass * (9.81 + this.boost) * share[i]) / total : 0;
-      // Paths stop at 140 degrees of opening. Balance may use what is left, up to slope()'s limit.
+      // Paths stop at open_angle_max_deg. Balance may use what is left, up to slope()'s limit.
       if ((r.status === "ok" || r.status === "straight") && slope({ x, y: long })) {
         this.held[i] = { foot: { x, y: long }, ab: Math.atan2(-z, -y) };
         targets.push(Math.atan2(-z, -y), r.pose!.qt, r.pose!.qc);

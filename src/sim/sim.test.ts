@@ -1,3 +1,4 @@
+import { PARAMS } from "../robot/params.gen";
 import { beforeAll, expect, it } from "vitest";
 import load, { MainModule } from "@mujoco/mujoco";
 import { defaultPath } from "../gait/path";
@@ -211,7 +212,7 @@ it("draws the pose the physics is in", () => {
   for (const [i, p] of r.poses.entries()) {
     const f = legFK(r.angles[i][1], r.angles[i][2])!;
     expect(Math.hypot(p.F.x - f.x, p.F.y - f.y)).toBeLessThan(0.002);
-    expect(Math.hypot(p.R.x - p.C.x, p.R.y - p.C.y)).toBeCloseTo(0.12, 2);
+    expect(Math.hypot(p.R.x - p.C.x, p.R.y - p.C.y)).toBeCloseTo(PARAMS.leg.pushrod, 2);
   }
   s.dispose();
 });

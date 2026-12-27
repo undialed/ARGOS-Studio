@@ -56,7 +56,8 @@ it("says what is wrong and on which line", () => {
   expect(why("")).toContain("Nothing to play");
 });
 it("refuses moves the legs can't make, wherever the body is by then", () => {
-  expect(why("thrust(0.12, up=40)")).toContain("too straight");
+  expect(why("thrust(0.12, up=30)")).toContain("too straight");
+  expect(why("thrust(0.12, up=40)")).toContain("can't reach");
   expect(why("body(0.5, height=-60)\nthrust(0.12, up=80)")).toBe("");
   expect(why("body(0.5, height=-60)\nfor i in range(2):\n  thrust(0.12, up=80)")).toMatch(/^3: /);
   expect(why("walk(2, step=0.4, stance=0.8, length=120)")).toContain("can't do this walk");
@@ -92,7 +93,7 @@ it("a thrust leaves the ground, within the motor limit", () => {
 it("lifts only the paw it is told to", () => {
   let up = 0;
   const others = [0, 0, 0];
-  play("body(0.8, forward=-25, left=-25)\nfeet(0.5, FL=(20, 40))\nstand(0.05)", (s, p) => {
+  play("body(0.8, forward=-25, left=-25)\nfeet(0.5, FL=(20, 40))\nfeet(0.5, FL=(20, 40))\nstand(0.05)", (s, p) => {
     const m = p.move, r = s.read();
     if (m?.kind !== "feet") return;
     up = Math.max(up, r.feet[0][1]);

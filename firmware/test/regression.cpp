@@ -80,11 +80,11 @@ int main(int argc, char **argv) {
       }
     };
     for (auto cmd : {"1 S", "1 V", "1 h", "1 k"}) {
-      place(-1.4f, -.45f); // 143 degrees, inside both soft limits
+      place(-1.4f, -.60f); // 137 degrees, inside both soft limits
       send(cmd);
       assert(saw("ERR 1 leg too straight") && mode == Idle && !states(1, 8) && !states(2, 8));
     }
-    place(-1.4f, -.60f); // 137 degrees: fine to stand from, but the hip test would add 11
+    place(-1.4f, -.70f); // 132 degrees: fine to stand from, but the hip test would add 11
     send("1 h");
     assert(saw("ERR 1 leg too straight") && mode == Idle);
     send("2 S");
@@ -95,8 +95,8 @@ int main(int argc, char **argv) {
     run(4500);
     assert(mode == Walk);
     float q[2];
-    assert(!solve(v(0, -28), q) && solve(v(0, -32), q) == STRAIGHT);
-    assert(!solve(v(0, -32), q, OPENING_MAX + 5));
+    assert(!solve(v(0, -20), q) && solve(v(0, -24), q) == STRAIGHT);
+    assert(!solve(v(0, -24), q, OPENING_MAX + 5));
     joints[0].restPos = -1.8f;
     joints[1].restPos = -.75f;
     send("4 x");

@@ -9,7 +9,7 @@ export const stepTime = (s: Settings, motion: number) => (s.tempo !== null && s.
 /** Slider limits: low, high, step. Loaded settings are held to the same limits. */
 export const RANGE = {
   tempo: [0.4, 2, 0.05],
-  support: [0, 1.2, 0.05], level: [0, 1.5, 0.05], damping: [0, 0.3, 0.01], step: [0, 0.3, 0.01], height: [-40, 25, 1],
+  support: [0, 1.2, 0.05], level: [0, 1.5, 0.05], damping: [0, 0.3, 0.01], step: [0, 0.3, 0.01], height: [-40, 20, 1],
   friction: [0.05, 1.2, 0.05], slope: [-15, 15, 1], push: [10, 150, 5],
   mass: [5, 20, 0.5], length: [0.25, 0.5, 0.01], width: [0.16, 0.4, 0.01], torque: [4, 20, 0.5],
 } as const;

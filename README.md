@@ -10,9 +10,9 @@ A Mac app for ARGOS, a four-legged robot whose legs are driven by cables wound a
 
 [Download](https://github.com/undialed/ARGOS-Studio/releases/latest) · [Try it without a robot](#try-it) · [Build it yourself](#build-it-yourself)
 
-<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 13 degrees and recovers">
+<img src="docs/sim.gif" width="100%" alt="ARGOS trots in the simulator, takes an 80 newton push, tips 10 degrees and recovers">
 
-<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 13° and catches itself in 1.2 s.</sub>
+<sub>In the simulator: a trot at 200 mm/s, then an 80 N push. ARGOS tips 10° and catches itself in 1.1 s.</sub>
 
 </div>
 
@@ -39,7 +39,7 @@ Move the sliders while it plays to try other step times, balance, grip or slope,
 from argos import *
 
 def hop(up):
-    body(0.5, height=25 - up)   # crouch
+    body(0.5, height=20 - up)   # crouch
     thrust(0.12, up=up)         # push off
     body(0.12, height=-20)      # legs ready to land
     stand(1)
@@ -92,7 +92,7 @@ This is the full design. So far, one leg (hip and knee) has been measured and se
 > [!WARNING]
 > The app and its firmware have not been run on the real robot yet. Read [SAFETY.md](firmware/SAFETY.md) before you power any motor. Releasing the joints drops the leg.
 
-- Motion draws the newest shoulder, but the checks, Sim and the firmware still use the links of an earlier one: crank 90.2 and rod 120 mm, where the new ones are 100 and 125. Don't run the new shoulder on motors until those numbers are updated and measured.
+- The leg's sizes come from the CAD of the newest shoulder. How far a motor turns the crank was worked out from three poses held by hand, so check it on your leg before you power it.
 - Balance runs in Sim and in `firmware/argos_robot`, which is watch only and tested in simulation only.
 - Sim's body size and link masses are assumed until the STEP export and a weighed robot replace them.
 

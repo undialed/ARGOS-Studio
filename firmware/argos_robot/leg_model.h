@@ -5,18 +5,18 @@
 constexpr float DEG_TO_RAD = 0.017453292519943295f, RAD_TO_DEG = 57.29577951308232f;
 #endif
 
-// ---------- leg model (from LEG OPTIM/leg_sweep.py, Onshape ATLAS SHLDR V1) ----------
+// ---------- leg model (maths from LEG OPTIM/leg_sweep.py, sizes from the CAD of the front left shoulder, 2026-12-24) ----------
 // Side plane, hip at the origin, y up. +x points toward the robot's REAR on this leg (the model's
 // "knee side"). Lengths in m.
-const float L1 = 0.1398f, L2 = 0.1800f;          // thigh (hip->knee), shin (knee->foot contact)
-const float CR = 0.0902f, BA = 0.1000f, PR = 0.1200f;   // crank, shin back arm, pushrod
-const float OFF = -154.9f * DEG_TO_RAD;          // back arm angle from the shin
+const float L1 = 0.1400f, L2 = 0.1800f;          // thigh (hip->knee), shin (knee->middle of the foot)
+const float CR = 0.1000f, BA = 0.1000f, PR = 0.1250f;   // crank, shin back arm, pushrod
+const float OFF = -155.0f * DEG_TO_RAD;          // back arm angle from the shin
 // Motor turns -> joint angles (homed frame), fitted 2026-12-03 to hand-placed poses measured with a
 // phone level (see bringup/JOINT_LIMITS.md). Hip from 2 poses (the rest-pose thigh reading didn't
-// agree and was left out); knee crank from 3 poses, residuals <= 1.4 deg. Both turn + with the motor.
+// agree and was left out); knee crank from 3 poses, fitted again 2026-12-27 with these sizes, residuals 0.1 deg. Both turn + with the motor.
 // Design drum ratio 128.8/17 = 7.58 would be 47.52 deg/turn; the fits give 7.98 (hip) and 7.89 (knee).
 const float HIP_DEG_PER_TURN = 45.12f, QT0_DEG = 10.27f;    // thigh = QT0 + HIP_DEG_PER_TURN * hip
-const float KNEE_DEG_PER_TURN = 45.65f, QC0_DEG = 111.00f;  // crank = QC0 + KNEE_DEG_PER_TURN * knee
+const float KNEE_DEG_PER_TURN = 45.60f, QC0_DEG = 111.47f;  // crank = QC0 + KNEE_DEG_PER_TURN * knee
 
 struct V2 { float x, y; };
 static V2 v(float x, float y) { return {x, y}; }

@@ -288,7 +288,7 @@ it("interrupting the gain watch restores the baseline and reports the revert", a
 it("blocks only stand beyond the measured opening limit, like the firmware", async () => {
   const { link } = await home();
   const frame = structuredClone(link.get().frame!);
-  // 145.32 degrees, with both motors individually inside their soft limits.
+  // 145.8 degrees, with both motors individually inside their soft limits.
   frame.joints[0].pos = -2;
   frame.joints[1].pos = -1;
   expect(gate(frame, "S")).toContain("dead point");

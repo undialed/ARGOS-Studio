@@ -6,6 +6,7 @@ import { PARAMS } from "./params.gen";
 import { BA, CR, hipTurns, kneeTurns, L1, legFK, legIK, opening, PR, reach, STAND, thighRad, crankRad } from "./kinematics";
 import { checkPath } from "../gait/check";
 import { defaultPath } from "../gait/path";
+import { LINKS } from "../gait/leg.cad";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)), "../..");
 // The bench sketch lives beside this folder and is not published, so its checks only run where it exists.
@@ -44,23 +45,44 @@ describe.skipIf(!hasBench)("argos.yaml matches the sketch", () => {
   });
 });
 
-describe.skipIf(!hasBench)("generated/argos_params.h", () => {
-  it("has the same values as leg_model.h and leg_bench.ino", () => {
-    const hdr = readFileSync(resolve(root, "generated/argos_params.h"), "utf8");
+describe("one leg everywhere", () => {
+  const hdr = readFileSync(resolve(root, "generated/argos_params.h"), "utf8");
+  it.each(["argos_leg", "argos_robot"])("firmware/%s has the numbers of argos.yaml", (dir) => {
+    const model = readFileSync(resolve(root, `firmware/${dir}/leg_model.h`), "utf8");
     for (const n of ["L1", "L2", "CR", "BA", "PR", "OFF", "HIP_DEG_PER_TURN", "QT0_DEG", "KNEE_DEG_PER_TURN", "QC0_DEG"])
-      expect(num(hdr, n)).toBe(num(legModel, n));
+      expect(num(model, n), n).toBe(num(hdr, n));
+  });
+  it("the drawing from the CAD has them too", () => {
+    const { thigh, shin, crank, back_arm, pushrod, back_arm_offset_deg } = PARAMS.leg;
+    expect([thigh, shin, crank, back_arm, pushrod].map((m) => +(m * 1000).toFixed(3))).toEqual([LINKS.thigh, LINKS.shin, LINKS.crank, LINKS.backArm, LINKS.rod]);
+    expect(back_arm_offset_deg).toBe(LINKS.offsetDeg);
+  });
+  it("every float in argos_params.h has a decimal point", () => expect(hdr).not.toMatch(/(?<![\d.])\d+f\b/));
+  it.skipIf(!hasBench)("argos_params.h has the sketch's stand and gait limits", () => {
     for (const n of ["STAND_X", "STAND_Y", "V_VEL_LIM", "G_T_MIN", "G_T_MAX", "G_LEN_MAX", "G_HEIGHT_MAX"])
       expect(num(hdr, n)).toBe(num(sketch, n));
-    expect(hdr).not.toMatch(/(?<![\d.])\d+f\b/); // every float literal has a decimal point
+  });
+});
+
+describe("the bench leg of 2026-12-03", () => {
+  // Motor turns, then thigh and shin in degrees as read off a phone level. The thigh of the first was misread (see argos.yaml).
+  it.each([[-1.5101, -1.044, null, -130], [-0.2275, -0.1265, 0, -90], [-2.222, -2.1002, -90, -180]])("hip %f, knee %f stands as it was measured", (hip, knee, thigh, shin) => {
+    const qt = thighRad(hip), f = legFK(qt, crankRad(knee))!, p = legIK(f)!;
+    if (thigh !== null) expect((qt * 180) / Math.PI).toBeCloseTo(thigh, 0);
+    const s = (Math.atan2(p.F.y - p.K.y, p.F.x - p.K.x) * 180) / Math.PI;
+    expect(Math.abs(((s - shin + 540) % 360) - 180)).toBeLessThan(0.3);
+  });
+  it("stalled at the dead point the links give, both times it was homed knee first", () => {
+    for (const [hip, knee] of [[-1.5103, -0.6872], [-1.5379, -0.7143]]) expect(Math.abs(opening(hip, knee) - 138.67)).toBeLessThan(1);
   });
 });
 
 describe("kinematics port", () => {
-  it("stand pose gives hip -1.393, knee -0.896 turns (sketch comment)", () => {
+  it("stand pose gives hip -1.392, knee -0.926 turns", () => {
     const p = legIK(STAND)!;
     expect(p).not.toBeNull();
-    expect(hipTurns(p.qt)).toBeCloseTo(-1.393, 3);
-    expect(kneeTurns(p.qc)).toBeCloseTo(-0.896, 3);
+    expect(hipTurns(p.qt)).toBeCloseTo(-1.392, 3);
+    expect(kneeTurns(p.qc)).toBeCloseTo(-0.926, 3);
   });
   it("FK round-trips IK over the reachable grid", () => {
     let n = 0;
@@ -122,21 +144,21 @@ describe("gait path", () => {
 
 describe("the leg's dead point", () => {
   const max = PARAMS.leg.open_angle_max_deg, down = (mm: number) => reach({ x: 0, y: -mm / 1000 });
-  it("is where the pushrod and back arm line up, about 302 mm out", () => {
+  it("is where the pushrod and back arm line up, about 299 mm out", () => {
     const dead = (Math.acos((L1 ** 2 + CR ** 2 - (BA + PR) ** 2) / (2 * L1 * CR)) * 180) / Math.PI;
-    expect(dead).toBeCloseTo(145.24, 2);
+    expect(dead).toBeCloseTo(138.67, 2);
     expect(dead - max).toBeGreaterThan(4);
-    const p = legIK({ x: 0, y: -0.302 })!;
+    const p = legIK({ x: 0, y: -0.299 })!;
     expect(opening(hipTurns(p.qt), kneeTurns(p.qc))).toBeCloseTo(dead, 1);
   });
   it("is refused with room to spare, whichever way the leg points", () => {
-    expect(down(286).status).toBe("ok");
-    expect(down(292).status).toBe("straight");
-    for (const a of [-0.3, 0.2]) expect(reach({ x: 0.292 * Math.sin(a), y: -0.292 * Math.cos(a) }).status).toBe("straight");
+    expect(down(280).status).toBe("ok");
+    expect(down(284).status).toBe("straight");
+    for (const a of [-0.3, 0.2]) expect(reach({ x: 0.284 * Math.sin(a), y: -0.284 * Math.cos(a) }).status).toBe("straight");
   });
   it("refuses a path that stretches the leg to it and says what to do", () => {
     const p = defaultPath();
-    p.anchors.forEach((a) => (a.y -= 32));
+    p.anchors.forEach((a) => (a.y -= 25));
     expect(checkPath(p).reason).toMatch(/too straight.*Raise the path/);
   });
   it("matches the bench firmware", () => {

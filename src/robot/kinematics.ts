@@ -85,7 +85,7 @@ export const crankRad = (knee: number) => (KNEE.zero_deg + KNEE.deg_per_turn * k
 export const HIP_LIM = HIP.soft_limits, KNEE_LIM = KNEE.soft_limits;
 export const STAND: V2 = v(PARAMS.stand.foot[0], PARAMS.stand.foot[1]);
 
-/** Crank angle past the thigh, degrees. It depends only on how long the leg is, and at 145.2 the linkage is at
+/** Crank angle past the thigh, degrees. It depends only on how long the leg is, and at 138.7 the linkage is at
  *  its dead point, where no torque holds the leg up. Same as opening() in firmware/argos_leg/path.h. */
 export const opening = (hip: number, knee: number) => (crankRad(knee) - thighRad(hip)) / DEG;
 

@@ -37,8 +37,7 @@ const STYLE = perLook(({ leg }) => ({
 
 const DEG = 180 / Math.PI;
 type Hinges = Record<"O" | "K" | "C" | "R" | "F", Pt>;
-/** The hinges of the CAD for a foot position. Its crank and push rod are longer than in argos.yaml, which was measured on
- *  the first version of the shoulder, so the drawing closes the linkage with the CAD's own lengths. */
+/** The hinges of the CAD for a foot position. Its lengths are the ones in argos.yaml (kinematics.test.ts keeps them the same). */
 export function hinges(F: Pt): Hinges | null {
   const O = { x: 0, y: 0 }, K = circles(O, LINKS.thigh, F, LINKS.shin).find((k) => vcross(F, k) > 0);
   if (!K) return null;

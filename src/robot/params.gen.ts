@@ -1,13 +1,13 @@
 // AUTO-GENERATED from robot/argos.yaml by scripts/codegen.ts. Do not edit; run `npm run codegen`.
 export const PARAMS = {
   "leg": {
-    "thigh": 0.1398,
+    "thigh": 0.14,
     "shin": 0.18,
-    "crank": 0.0902,
+    "crank": 0.1,
     "back_arm": 0.1,
-    "pushrod": 0.12,
-    "back_arm_offset_deg": -154.9,
-    "open_angle_max_deg": 140
+    "pushrod": 0.125,
+    "back_arm_offset_deg": -155,
+    "open_angle_max_deg": 133
   },
   "joints": {
     "hip": {
@@ -25,8 +25,8 @@ export const PARAMS = {
     },
     "knee": {
       "node": 2,
-      "deg_per_turn": 45.65,
-      "zero_deg": 111,
+      "deg_per_turn": 45.6,
+      "zero_deg": 111.47,
       "soft_limits": [
         -2.4,
         -0.05
@@ -88,7 +88,7 @@ export const PARAMS = {
     }
   },
   "known_gaps": [
-    "Knee stalls ~0.7 motor turns short of its stop when the thigh is low. The dead point may be why (not confirmed). Reach near low-thigh poses is optimistic.",
+    "With the thigh low, the leg reaches its dead point before the knee reaches its stop, about 0.7 motor turns short. Raise the thigh first.",
     "Knee has no hard stop on its open side: software limits are the only protection."
   ]
 } as const;

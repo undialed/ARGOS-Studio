@@ -2,12 +2,12 @@
 // Same names as bringup/leg_bench/leg_model.h and leg_bench.ino, so the sketch can switch to this
 // header later. Not included by the sketch yet.
 #pragma once
-const float L1 = 0.1398f, L2 = 0.18f;
-const float CR = 0.0902f, BA = 0.1f, PR = 0.12f;
-const float OFF = -154.9f * DEG_TO_RAD;
-const float OPENING_MAX = 140.0f;
+const float L1 = 0.14f, L2 = 0.18f;
+const float CR = 0.1f, BA = 0.1f, PR = 0.125f;
+const float OFF = -155.0f * DEG_TO_RAD;
+const float OPENING_MAX = 133.0f;
 const float HIP_DEG_PER_TURN = 45.12f, QT0_DEG = 10.27f;
-const float KNEE_DEG_PER_TURN = 45.65f, QC0_DEG = 111.0f;
+const float KNEE_DEG_PER_TURN = 45.6f, QC0_DEG = 111.47f;
 const float HIP_LO = -2.58f, HIP_HI = -0.05f;
 const float KNEE_LO = -2.4f, KNEE_HI = -0.05f;
 const float STAND_X = -0.0168f, STAND_Y = -0.2595f;

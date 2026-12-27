@@ -1,24 +1,27 @@
 # ARGOS robot description: the one source of truth for ARGOS Studio.
-# Values copied 2026-12-21 from bringup/leg_bench/leg_model.h and leg_bench.ino (front-left leg, bench).
+# Limits, stand and gait copied 2026-12-21 from bringup/leg_bench (front-left leg, bench). Link sizes from the CAD of the
+# front left shoulder (STEP of 2026-12-24), put in 2026-12-27.
 # `npm run codegen` writes src/robot/params.gen.ts and generated/argos_params.h from this file;
-# `npm test` checks the generated values still match leg_model.h / leg_bench.ino.
+# `npm test` checks them against both firmware copies, the CAD drawing and bringup/leg_bench.
 #
 # Leg frame (side view of one shoulder): hip axis at the origin, y up, +x toward the ROBOT'S REAR.
 # Lengths in metres, angles in degrees.
 
 leg:
-  thigh: 0.1398          # L1, hip -> knee
-  shin: 0.1800           # L2, knee -> foot contact
-  crank: 0.0902          # CR, knee drive crank on the hip axis
+  thigh: 0.1400          # L1, hip -> knee
+  shin: 0.1800           # L2, knee -> middle of the foot
+  crank: 0.1000          # CR, knee drive crank on the hip axis
   back_arm: 0.1000       # BA, shin back arm (knee -> rod pin)
-  pushrod: 0.1200        # PR
-  back_arm_offset_deg: -154.9   # OFF, back arm angle from the shin
-  # Crank angle past the thigh. At 145.2 (302 mm of leg length) the knee, rod pin and crank pin line up:
-  # the dead point, where no motor torque holds the leg up. 140 is about 290 mm; stand is 122.7.
-  # The 5 degrees left over cover the angle fit (1.4) and most of the 0.12 turn tracking tolerance.
-  open_angle_max_deg: 140.0
+  pushrod: 0.1250        # PR
+  back_arm_offset_deg: -155.0   # OFF, back arm angle from the shin
+  # Crank angle past the thigh. At 138.7 (299 mm of leg length) the knee, rod pin and crank pin line up:
+  # the dead point, where no motor torque holds the leg up. The bench leg stopped there twice on 2026-12-03, at 138.0.
+  # 133 is 282 mm; stand is 121.8. The 5 degrees left over cover most of the 0.12 turn tracking tolerance.
+  open_angle_max_deg: 133.0
 
-# Motor turns -> joint angle (homed frame). Fitted 2026-12-03 to hand-placed poses (JOINT_LIMITS.md).
+# Motor turns -> joint angle (homed frame). Fitted 2026-12-03 to hand-placed poses. The crank is worked out from the
+# shin through the links, so it was fitted again to the same three poses on 2026-12-27 with the sizes above (was 111.00 and
+# 45.65). They now agree within 0.1 degree, before within 1.2. Not measured again.
 joints:
   hip:
     node: 1
@@ -28,13 +31,13 @@ joints:
     stops: [-2.63, 0]             # measured, JOINT_LIMITS.md
   knee:
     node: 2
-    deg_per_turn: 45.65  # crank = zero_deg + deg_per_turn * knee_turns
-    zero_deg: 111.00
+    deg_per_turn: 45.60  # crank = zero_deg + deg_per_turn * knee_turns
+    zero_deg: 111.47
     soft_limits: [-2.40, -0.05]
     stops: [null, 0]              # the open side has no stop
 
 stand:
-  foot: [-0.0168, -0.2595]   # STAND_X, STAND_Y (m); hip -1.393, knee -0.896 turns
+  foot: [-0.0168, -0.2595]   # STAND_X, STAND_Y (m); hip -1.392, knee -0.926 turns
 
 # Path checks, mirroring checkStep() in leg_bench.ino.
 gait_limits:
@@ -77,5 +80,5 @@ sim:
 
 # Known gaps the model does not capture (shown in the UI).
 known_gaps:
-  - "Knee stalls ~0.7 motor turns short of its stop when the thigh is low. The dead point may be why (not confirmed). Reach near low-thigh poses is optimistic."
+  - "With the thigh low, the leg reaches its dead point before the knee reaches its stop, about 0.7 motor turns short. Raise the thigh first."
   - "Knee has no hard stop on its open side: software limits are the only protection."

@@ -36,7 +36,7 @@ Brackets indicate one group per HELLO node in order, without literal brackets. N
 
 ## Command gates and completion
 
-HELLO, !, i and x are always available. HB and queries require HELLO. All other commands require a live HB, no outstanding disarm, no step replay, no pending gain write and no pending path or stroke validation. A healthy joint has fresh heartbeat and encoder, zero errors, finite position and speed, and when engaged, state 8. Normal checks also require speed ≤1.5 turns/s in magnitude and measured position within the soft limits plus 0.08 turns. Soft limits are hip −2.58..−0.05 and knee −2.40..−0.05 turns. The crank may open at most 140° past the thigh (about 290 mm of leg length). At 145.2° the linkage is at its dead point and no torque holds the leg. Paths, strokes, S, R, h, k and the stand after homing are refused past 140° with `leg too straight, near its dead point`. Apply these gates on the host and handle firmware refusals verbatim.
+HELLO, !, i and x are always available. HB and queries require HELLO. All other commands require a live HB, no outstanding disarm, no step replay, no pending gain write and no pending path or stroke validation. A healthy joint has fresh heartbeat and encoder, zero errors, finite position and speed, and when engaged, state 8. Normal checks also require speed ≤1.5 turns/s in magnitude and measured position within the soft limits plus 0.08 turns. Soft limits are hip −2.58..−0.05 and knee −2.40..−0.05 turns. The crank may open at most 133° past the thigh (282 mm of leg length). At 138.7° the linkage is at its dead point and no torque holds the leg. Paths, strokes, S, R, h, k and the stand after homing are refused past 133° with `leg too straight, near its dead point`. Apply these gates on the host and handle firmware refusals verbatim.
 
 | Verb | Preconditions and result |
 |---|---|
@@ -85,7 +85,7 @@ CRC-32/ISO-HDLC, reflected polynomial 0xEDB88320, initial and final XOR 0xFFFFFF
 0 0
 ```
 
-Validation checks closure, four-bar IK, both soft limits, the 140° opening limit, and peak motor speed every 2 ms through ceil((T + 0.002) / 0.002) inclusive by sample index. Refuse if 1.4 × peak exceeds 0.9 × 15 turns/s. Also check every vertex and segment speed, and cap the bounding box including stand at 120 × 60 mm. Studio's length and height warnings alone do not imply firmware acceptance. The polyline may differ slightly from the Bézier path. Invalid transfers cannot change a running path.
+Validation checks closure, four-bar IK, both soft limits, the 133° opening limit, and peak motor speed every 2 ms through ceil((T + 0.002) / 0.002) inclusive by sample index. Refuse if 1.4 × peak exceeds 0.9 × 15 turns/s. Also check every vertex and segment speed, and cap the bounding box including stand at 120 × 60 mm. Studio's length and height warnings alone do not imply firmware acceptance. The polyline may differ slightly from the Bézier path. Invalid transfers cannot change a running path.
 
 A 2 s smoothstep brings in the initial path. UPDATE aligns normalized phase and crossfades old and new foot positions for 2 s while both clocks run at their own speed. No buffer reuse during transitions. Wait for steady walking before another upload, retry after a transition refusal. Stopping scales the moving target down over 2 s, then settles for 500 ms. The loop checks actual intermediate targets, feedforward speed, measured speed, tracking and limits. A transition can still fault even if both individual loops passed.
 

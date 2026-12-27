@@ -3,7 +3,7 @@ import json, math, sys, pathlib
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent.parent / "LEG OPTIM"))
 import leg_sweep as ls
-leg = ls.Leg(0.1398, 0.1800, 0.0902, 0.1000, 0.1200, offset_deg=-154.9)
+leg = ls.Leg(0.1400, 0.1800, 0.1000, 0.1000, 0.1250, offset_deg=-155.0)
 out = []
 for xi in range(-120, 121, 10):
     for yi in range(-310, -149, 10):

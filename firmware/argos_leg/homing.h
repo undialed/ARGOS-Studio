@@ -2,7 +2,7 @@
 
 // Timed stages replace leg_bench's polling waits. No stage owns the loop.
 // Measured 2026-12-03 on the support: -1.5101 and -1.0440 turns.
-// The known false stops were short by 0.36 and about 0.7 turns.
+// The known false stops were short by 0.36 and about 0.7 turns. The knee's was the leg's dead point.
 constexpr float SUPPORT_TRAVEL[2] = {1.51f, 1.04f};
 constexpr float SUPPORT_TOLERANCE = .30f;
 

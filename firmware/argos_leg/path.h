@@ -6,9 +6,9 @@ constexpr float STAND_X = -.0168f, STAND_Y = -.2595f;
 constexpr float V_VEL_LIM = 15, V_CURRENT_LIM = 18, TRACK_ERR_MAX = .12f;
 constexpr float LO[] = {-2.58f, -2.40f}, HI = -.05f;
 constexpr int MAX_POINTS = 2501;
-// Crank angle past the thigh, degrees. It depends only on how long the leg is. At 145.2 (302 mm) the
-// linkage is at its dead point, where no torque holds the leg up. 140 is about 290 mm, stand is 122.7.
-constexpr float OPENING_MAX = 140;
+// Crank angle past the thigh, degrees. It depends only on how long the leg is. At 138.7 (299 mm) the
+// linkage is at its dead point, where no torque holds the leg up. 133 is 282 mm, stand is 121.8.
+constexpr float OPENING_MAX = 133;
 constexpr const char *STRAIGHT = "leg too straight, near its dead point";
 inline float opening(float hip, float knee) {
   return QC0_DEG + KNEE_DEG_PER_TURN * knee - QT0_DEG - HIP_DEG_PER_TURN * hip;

@@ -29,11 +29,11 @@ TICK = 0.01  # s between the points follow() asks for
 SAMPLES = 60000
 LIMITS = {
     "step": (0.4, 5), "stance": (0.4, 0.8), "length": (-120, 120), "lift": (5, 60), "turn": (-20, 20),
-    "height": (-120, 30), "forward": (-60, 60), "left": (-60, 60), "up": (5, 150),
+    "height": (-120, 20), "forward": (-60, 60), "left": (-60, 60), "up": (5, 150),
 }
 # Setting: (low, high). None is True or False.
 SETTINGS = {
-    "balance": {"on": None, "support": (0, 1.2), "level": (0, 1.5), "damping": (0, 0.3), "step": (0, 0.3), "height": (-40, 25)},
+    "balance": {"on": None, "support": (0, 1.2), "level": (0, 1.5), "damping": (0, 0.3), "step": (0, 0.3), "height": (-40, 20)},
     "ground": {"grip": (0.05, 1.2), "slope": (-15, 15)},
     "robot": {"mass": (5, 20), "length": (250, 500), "width": (160, 400), "torque": (4, 20)},
 }

@@ -34,7 +34,7 @@ struct Tuning {
   float support = 1, level = .6f, damping = .07f, step = .1f, height = 0; // height: mm
   bool valid() const { // written so that nan fails
     return support >= 0 && support <= 1.2f && level >= 0 && level <= 1.5f && damping >= 0 && damping <= .3f &&
-           step >= 0 && step <= .3f && height >= -40 && height <= 25;
+           step >= 0 && step <= .3f && height >= -40 && height <= 20;
   }
 };
 // One step of the foot, evenly spaced in time, absolute leg-frame metres. Starts at touch-down.
